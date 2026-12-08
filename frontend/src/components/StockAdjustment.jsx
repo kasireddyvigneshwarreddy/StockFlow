@@ -23,12 +23,7 @@ function StockAdjustment({ product, onSave, onClose }) {
       return;
     }
 
-    onSave({
-      product,
-      type,
-      quantity: amount,
-      reason,
-    });
+    onSave({ product, type, quantity: amount, reason });
   }
 
   return (
@@ -74,10 +69,7 @@ function StockAdjustment({ product, onSave, onClose }) {
 
           <label>
             Reason
-            <select
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            >
+            <select value={reason} onChange={(e) => setReason(e.target.value)}>
               <option>New purchase</option>
               <option>Supplier delivery</option>
               <option>Sales order</option>
