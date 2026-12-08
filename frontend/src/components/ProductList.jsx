@@ -7,12 +7,14 @@ import {
   Pencil,
   Trash2,
   AlertTriangle,
-  ArrowUpDown,
-  Filter,
+  ClipboardList,
 } from "lucide-react";
 
 import { products } from "../data/products";
+import { initialStockHistory } from "../data/stockHistory";
 import AddProductForm from "./AddProductForm";
+import StockAdjustment from "./StockAdjustment";
+import StockHistory from "./StockHistory";
 
 function ProductList() {
   const [productList, setProductList] = useState(products);
@@ -20,9 +22,12 @@ function ProductList() {
   const [category, setCategory] = useState("All");
   const [stockFilter, setStockFilter] = useState("All");
   const [sortBy, setSortBy] = useState("default");
+
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [deletingProduct, setDeletingProduct] = useState(null);
+  const [adjustingProduct, setAdjustingProduct] = useState(null);
+  const [stockHistory, setStockHistory] = useState(initialStockHistory);
 
   const categories = [
     "All",
@@ -30,7 +35,7 @@ function ProductList() {
   ];
 
   const filteredProducts = useMemo(() => {
-    let result = productList.filter((product) => {
+    const result = productList.filter((product) => {
       const matchesSearch =
         product.name.toLowerCase().includes(search.toLowerCase()) ||
         product.id.toLowerCase().includes(search.toLowerCase());
@@ -53,23 +58,18 @@ function ProductList() {
       case "name-asc":
         result.sort((a, b) => a.name.localeCompare(b.name));
         break;
-
       case "price-low":
         result.sort((a, b) => a.price - b.price);
         break;
-
       case "price-high":
         result.sort((a, b) => b.price - a.price);
         break;
-
       case "stock-low":
         result.sort((a, b) => a.stock - b.stock);
         break;
-
       case "stock-high":
         result.sort((a, b) => b.stock - a.stock);
         break;
-
       default:
         break;
     }
@@ -92,7 +92,6 @@ function ProductList() {
         product.id === updatedProduct.id ? updatedProduct : product
       )
     );
-
     setEditingProduct(null);
   }
 
@@ -104,6 +103,40 @@ function ProductList() {
     );
 
     setDeletingProduct(null);
+  }
+
+  function handleStockAdjustment({ product, type, quantity, reason }) {
+    const previousStock = product.stock;
+
+    const newStock =
+      type === "IN"
+        ? previousStock + quantity
+        : previousStock - quantity;
+
+    if (newStock < 0) return;
+
+    setProductList((previous) =>
+      previous.map((item) =>
+        item.id === product.id
+          ? { ...item, stock: newStock }
+          : item
+      )
+    );
+
+    const historyEntry = {
+      id: Date.now(),
+      productId: product.id,
+      productName: product.name,
+      type,
+      quantity,
+      previousStock,
+      newStock,
+      reason,
+      date: new Date().toISOString().slice(0, 10),
+    };
+
+    setStockHistory((previous) => [historyEntry, ...previous]);
+    setAdjustingProduct(null);
   }
 
   function resetFilters() {
@@ -140,11 +173,7 @@ function ProductList() {
           />
         </div>
 
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value)}
-          aria-label="Filter by category"
-        >
+        <select value={category} onChange={(e) => setCategory(e.target.value)}>
           {categories.map((item) => (
             <option key={item} value={item}>
               {item === "All" ? "All Categories" : item}
@@ -155,7 +184,6 @@ function ProductList() {
         <select
           value={stockFilter}
           onChange={(e) => setStockFilter(e.target.value)}
-          aria-label="Filter by stock status"
         >
           <option value="All">All Stock Levels</option>
           <option value="Available">Available</option>
@@ -163,11 +191,7 @@ function ProductList() {
           <option value="Out of Stock">Out of Stock</option>
         </select>
 
-        <select
-          value={sortBy}
-          onChange={(e) => setSortBy(e.target.value)}
-          aria-label="Sort products"
-        >
+        <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
           <option value="default">Default Order</option>
           <option value="name-asc">Name: A to Z</option>
           <option value="price-low">Price: Low to High</option>
@@ -186,14 +210,7 @@ function ProductList() {
       </div>
 
       <div className="product-results-info">
-        <span>
-          <Filter size={15} />
-          Showing {filteredProducts.length} of {productList.length} products
-        </span>
-        <span>
-          <ArrowUpDown size={15} />
-          {sortBy === "default" ? "Default order" : "Sorted results"}
-        </span>
+        Showing {filteredProducts.length} of {productList.length} products
       </div>
 
       <div className="panel product-table-panel">
@@ -249,23 +266,24 @@ function ProductList() {
                   <td>
                     <div className="product-action-buttons">
                       <button
-                        type="button"
                         className="edit-product-button"
                         onClick={() => setEditingProduct(product)}
-                        aria-label={`Edit ${product.name}`}
                       >
-                        <Pencil size={15} />
-                        Edit
+                        <Pencil size={15} /> Edit
                       </button>
 
                       <button
-                        type="button"
+                        className="adjust-stock-button"
+                        onClick={() => setAdjustingProduct(product)}
+                      >
+                        <ClipboardList size={15} /> Adjust
+                      </button>
+
+                      <button
                         className="delete-product-button"
                         onClick={() => setDeletingProduct(product)}
-                        aria-label={`Delete ${product.name}`}
                       >
-                        <Trash2 size={15} />
-                        Delete
+                        <Trash2 size={15} /> Delete
                       </button>
                     </div>
                   </td>
@@ -299,19 +317,22 @@ function ProductList() {
         />
       )}
 
+      {adjustingProduct && (
+        <StockAdjustment
+          product={adjustingProduct}
+          onSave={handleStockAdjustment}
+          onClose={() => setAdjustingProduct(null)}
+        />
+      )}
+
       {deletingProduct && (
         <div className="product-modal-backdrop">
-          <div
-            className="delete-confirmation-modal"
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="delete-title"
-          >
+          <div className="delete-confirmation-modal" role="alertdialog">
             <div className="delete-warning-icon">
               <AlertTriangle size={26} />
             </div>
 
-            <h3 id="delete-title">Delete Product?</h3>
+            <h3>Delete Product?</h3>
 
             <p>
               Are you sure you want to delete{" "}
@@ -321,7 +342,6 @@ function ProductList() {
 
             <div className="product-form-actions">
               <button
-                type="button"
                 className="cancel-product-button"
                 onClick={() => setDeletingProduct(null)}
               >
@@ -329,7 +349,6 @@ function ProductList() {
               </button>
 
               <button
-                type="button"
                 className="confirm-delete-button"
                 onClick={handleDeleteProduct}
               >
@@ -339,6 +358,8 @@ function ProductList() {
           </div>
         </div>
       )}
+
+      <StockHistory history={stockHistory} />
     </section>
   );
 }

@@ -1,0 +1,36 @@
+
+export const initialStockHistory = [
+  {
+    id: 1,
+    productId: "PRD001",
+    productName: "Wireless Headphones",
+    type: "IN",
+    quantity: 10,
+    previousStock: 35,
+    newStock: 45,
+    reason: "New purchase",
+    date: "2026-12-08",
+  },
+  {
+    id: 2,
+    productId: "PRD002",
+    productName: "Smart Watch",
+    type: "OUT",
+    quantity: 5,
+    previousStock: 13,
+    newStock: 8,
+    reason: "Sales order",
+    date: "2026-12-07",
+  },
+  {
+    id: 3,
+    productId: "PRD003",
+    productName: "Office Chair",
+    type: "IN",
+    quantity: 10,
+    previousStock: 15,
+    newStock: 25,
+    reason: "Supplier delivery",
+    date: "2026-12-06",
+  },
+];
