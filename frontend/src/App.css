@@ -842,3 +842,30 @@ td strong {
     grid-template-columns: 1fr;
   }
 }
+
+/* Dashboard placeholder */
+
+.dashboard-placeholder {
+  margin-top: 20px;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #edf0f5;
+}
+
+.dashboard-placeholder h3 {
+  color: #172033;
+  font-size: 19px;
+}
+
+.dashboard-placeholder p {
+  color: #8a94a6;
+  font-size: 13px;
+  max-width: 500px;
+  line-height: 1.8;
+}
+
