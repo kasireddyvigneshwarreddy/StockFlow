@@ -1011,3 +1011,119 @@ td strong {
     font-size: 12px;
   }
 }
+/* =================================
+   RESPONSIVE DASHBOARD IMPROVEMENTS
+================================= */
+
+/* Tablet screens */
+@media (max-width: 1024px) {
+  .app-container {
+    width: 100%;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .charts-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .dashboard {
+    padding: 20px;
+  }
+
+  .main-content {
+    min-width: 0;
+  }
+}
+
+/* Mobile screens */
+@media (max-width: 768px) {
+  .app-container {
+    display: block;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .main-content {
+    width: 100%;
+    margin: 0;
+  }
+
+  .dashboard {
+    padding: 16px;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-section {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .welcome-section h1 {
+    font-size: 24px;
+  }
+
+  .sales-chart {
+    height: 260px;
+  }
+
+  .transactions-panel,
+  .low-stock-panel {
+    margin-top: 18px;
+  }
+}
+
+/* Small mobile screens */
+@media (max-width: 480px) {
+  .dashboard {
+    padding: 12px;
+  }
+
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-section h1 {
+    font-size: 21px;
+  }
+
+  .welcome-description {
+    font-size: 13px;
+  }
+
+  .stat-card {
+    padding: 16px;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+
+  .sales-chart {
+    height: 230px;
+  }
+
+  .transactions-table th,
+  .transactions-table td {
+    padding: 12px 9px;
+    font-size: 12px;
+  }
+
+  .low-stock-item {
+    flex-wrap: wrap;
+  }
+}
