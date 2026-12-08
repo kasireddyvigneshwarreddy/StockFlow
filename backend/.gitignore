@@ -2,3 +2,8 @@ node_modules/
 .env
 dist/
 coverage/
+/generated/prisma
+
+# Local SQLite database files
+prisma/*.db
+prisma/*.db-journal
