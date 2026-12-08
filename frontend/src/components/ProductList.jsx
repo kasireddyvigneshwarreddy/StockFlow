@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Search, Package, Plus } from "lucide-react";
+import { Search, Package, Plus, Pencil } from "lucide-react";
 import { products } from "../data/products";
 import AddProductForm from "./AddProductForm";
 
@@ -9,6 +9,7 @@ function ProductList() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [showForm, setShowForm] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
 
   const categories = [
     "All",
@@ -31,6 +32,20 @@ function ProductList() {
     setShowForm(false);
     setSearch("");
     setCategory("All");
+  }
+
+  function handleEditProduct(product) {
+    setEditingProduct(product);
+  }
+
+  function handleUpdateProduct(updatedProduct) {
+    setProductList((previous) =>
+      previous.map((product) =>
+        product.id === updatedProduct.id ? updatedProduct : product
+      )
+    );
+
+    setEditingProduct(null);
   }
 
   return (
@@ -83,6 +98,7 @@ function ProductList() {
                 <th>Price</th>
                 <th>Stock</th>
                 <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
 
@@ -97,10 +113,12 @@ function ProductList() {
                       {product.name}
                     </div>
                   </td>
+
                   <td>{product.id}</td>
                   <td>{product.category}</td>
                   <td>₹{product.price.toLocaleString("en-IN")}</td>
                   <td>{product.stock}</td>
+
                   <td>
                     <span
                       className={`transaction-status ${
@@ -110,12 +128,24 @@ function ProductList() {
                       {product.stock < 10 ? "Low Stock" : "Available"}
                     </span>
                   </td>
+
+                  <td>
+                    <button
+                      type="button"
+                      className="edit-product-button"
+                      onClick={() => handleEditProduct(product)}
+                      aria-label={`Edit ${product.name}`}
+                    >
+                      <Pencil size={16} />
+                      Edit
+                    </button>
+                  </td>
                 </tr>
               ))}
 
               {filteredProducts.length === 0 && (
                 <tr>
-                  <td colSpan="6" className="empty-products">
+                  <td colSpan="7" className="empty-products">
                     No products found.
                   </td>
                 </tr>
@@ -129,6 +159,14 @@ function ProductList() {
         <AddProductForm
           onAdd={handleAddProduct}
           onClose={() => setShowForm(false)}
+        />
+      )}
+
+      {editingProduct && (
+        <AddProductForm
+          product={editingProduct}
+          onUpdate={handleUpdateProduct}
+          onClose={() => setEditingProduct(null)}
         />
       )}
     </section>

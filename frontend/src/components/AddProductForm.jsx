@@ -2,12 +2,14 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 
-function AddProductForm({ onAdd, onClose }) {
+function AddProductForm({ onAdd, onUpdate, onClose, product }) {
+  const isEditing = Boolean(product);
+
   const [formData, setFormData] = useState({
-    name: "",
-    category: "Electronics",
-    price: "",
-    stock: "",
+    name: product?.name || "",
+    category: product?.category || "Electronics",
+    price: product?.price?.toString() || "",
+    stock: product?.stock?.toString() || "",
   });
 
   const [error, setError] = useState("");
@@ -42,15 +44,20 @@ function AddProductForm({ onAdd, onClose }) {
       return;
     }
 
-    const newProduct = {
-      id: `PRD${Date.now()}`,
+    const updatedProduct = {
+      ...(product || {}),
+      id: product?.id || `PRD${Date.now()}`,
       name: formData.name.trim(),
       category: formData.category,
       price,
       stock,
     };
 
-    onAdd(newProduct);
+    if (isEditing) {
+      onUpdate(updatedProduct);
+    } else {
+      onAdd(updatedProduct);
+    }
   }
 
   return (
@@ -58,8 +65,12 @@ function AddProductForm({ onAdd, onClose }) {
       <div className="product-modal">
         <div className="product-modal-header">
           <div>
-            <h2>Add New Product</h2>
-            <p>Enter the details of your new product.</p>
+            <h2>{isEditing ? "Edit Product" : "Add New Product"}</h2>
+            <p>
+              {isEditing
+                ? "Update the product details."
+                : "Enter the details of your new product."}
+            </p>
           </div>
 
           <button
@@ -139,7 +150,7 @@ function AddProductForm({ onAdd, onClose }) {
             </button>
 
             <button type="submit" className="save-product-button">
-              Add Product
+              {isEditing ? "Save Changes" : "Add Product"}
             </button>
           </div>
         </form>
