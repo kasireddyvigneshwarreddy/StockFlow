@@ -4,6 +4,7 @@ import InventoryChart from "../components/InventoryChart";
 import { dashboardStats } from "../data/dashboardStats";
 import TransactionsTable from "../components/TransactionsTable";
 import LowStockAlerts from "../components/LowStockAlerts";
+import ProductList from "../components/ProductList";
 
 function Dashboard() {
   return (
@@ -37,6 +38,7 @@ function Dashboard() {
       </div>
       <TransactionsTable />
       <LowStockAlerts />
+      <ProductList />
     </section>
     
   );
