@@ -1,18 +1,21 @@
 
 import { useState } from "react";
-import { Search, Package } from "lucide-react";
+import { Search, Package, Plus } from "lucide-react";
 import { products } from "../data/products";
+import AddProductForm from "./AddProductForm";
 
 function ProductList() {
+  const [productList, setProductList] = useState(products);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
+  const [showForm, setShowForm] = useState(false);
 
   const categories = [
     "All",
-    ...new Set(products.map((product) => product.category)),
+    ...new Set(productList.map((product) => product.category)),
   ];
 
-  const filteredProducts = products.filter((product) => {
+  const filteredProducts = productList.filter((product) => {
     const matchesSearch =
       product.name.toLowerCase().includes(search.toLowerCase()) ||
       product.id.toLowerCase().includes(search.toLowerCase());
@@ -23,6 +26,13 @@ function ProductList() {
     return matchesSearch && matchesCategory;
   });
 
+  function handleAddProduct(newProduct) {
+    setProductList((previous) => [newProduct, ...previous]);
+    setShowForm(false);
+    setSearch("");
+    setCategory("All");
+  }
+
   return (
     <section className="product-list-section">
       <div className="product-list-heading">
@@ -31,9 +41,12 @@ function ProductList() {
           <p>Manage and monitor your available products</p>
         </div>
 
-        <span className="product-total">
-          {filteredProducts.length} Products
-        </span>
+        <button
+          className="add-product-trigger"
+          onClick={() => setShowForm(true)}
+        >
+          <Plus size={16} /> Add Product
+        </button>
       </div>
 
       <div className="product-filters">
@@ -84,12 +97,10 @@ function ProductList() {
                       {product.name}
                     </div>
                   </td>
-
                   <td>{product.id}</td>
                   <td>{product.category}</td>
                   <td>₹{product.price.toLocaleString("en-IN")}</td>
                   <td>{product.stock}</td>
-
                   <td>
                     <span
                       className={`transaction-status ${
@@ -113,6 +124,13 @@ function ProductList() {
           </table>
         </div>
       </div>
+
+      {showForm && (
+        <AddProductForm
+          onAdd={handleAddProduct}
+          onClose={() => setShowForm(false)}
+        />
+      )}
     </section>
   );
 }
