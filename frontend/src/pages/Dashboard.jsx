@@ -1,10 +1,13 @@
+
 import StatCard from "../components/StatCard";
 import SalesChart from "../components/SalesChart";
 import InventoryChart from "../components/InventoryChart";
-import { dashboardStats } from "../data/dashboardStats";
 import TransactionsTable from "../components/TransactionsTable";
 import LowStockAlerts from "../components/LowStockAlerts";
 import ProductList from "../components/ProductList";
+import SupplierList from "../components/SupplierList";
+
+import { dashboardStats } from "../data/dashboardStats";
 
 function Dashboard() {
   return (
@@ -36,11 +39,15 @@ function Dashboard() {
         <SalesChart />
         <InventoryChart />
       </div>
+
       <TransactionsTable />
+
       <LowStockAlerts />
+
       <ProductList />
+
+      <SupplierList />
     </section>
-    
   );
 }
 
