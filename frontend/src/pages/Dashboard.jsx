@@ -2,6 +2,7 @@ import StatCard from "../components/StatCard";
 import SalesChart from "../components/SalesChart";
 import InventoryChart from "../components/InventoryChart";
 import { dashboardStats } from "../data/dashboardStats";
+import TransactionsTable from "../components/TransactionsTable";
 
 function Dashboard() {
   return (
@@ -33,7 +34,9 @@ function Dashboard() {
         <SalesChart />
         <InventoryChart />
       </div>
+      <TransactionsTable />
     </section>
+    
   );
 }
 
