@@ -1391,3 +1391,92 @@ td strong {
   text-align: center;
 }
 
+/* DELETE PRODUCT ACTION */
+
+.product-action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.delete-product-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.delete-product-button:hover {
+  background: #fee2e2;
+}
+
+.confirm-delete-button {
+  padding: 11px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #dc2626;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.confirm-delete-button:hover {
+  background: #b91c1c;
+}
+
+.delete-confirmation-modal {
+  width: 100%;
+  max-width: 400px;
+  padding: 28px;
+  border-radius: 14px;
+  background: white;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+}
+
+.delete-warning-icon {
+  display: inline-flex;
+  padding: 14px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.delete-confirmation-modal h3 {
+  margin-bottom: 10px;
+  font-size: 20px;
+}
+
+.delete-confirmation-modal p {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 22px;
+}
+
+.delete-confirmation-modal .product-form-actions {
+  justify-content: center;
+}
+
+@media (max-width: 600px) {
+  .product-action-buttons {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .delete-confirmation-modal {
+    padding: 20px;
+  }
+}
+
+

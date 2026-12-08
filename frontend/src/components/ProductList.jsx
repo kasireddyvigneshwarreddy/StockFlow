@@ -1,6 +1,13 @@
 
 import { useState } from "react";
-import { Search, Package, Plus, Pencil } from "lucide-react";
+import {
+  Search,
+  Package,
+  Plus,
+  Pencil,
+  Trash2,
+  AlertTriangle,
+} from "lucide-react";
 import { products } from "../data/products";
 import AddProductForm from "./AddProductForm";
 
@@ -10,6 +17,7 @@ function ProductList() {
   const [category, setCategory] = useState("All");
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
+  const [deletingProduct, setDeletingProduct] = useState(null);
 
   const categories = [
     "All",
@@ -46,6 +54,16 @@ function ProductList() {
     );
 
     setEditingProduct(null);
+  }
+
+  function handleDeleteProduct() {
+    if (!deletingProduct) return;
+
+    setProductList((previous) =>
+      previous.filter((product) => product.id !== deletingProduct.id)
+    );
+
+    setDeletingProduct(null);
   }
 
   return (
@@ -130,15 +148,27 @@ function ProductList() {
                   </td>
 
                   <td>
-                    <button
-                      type="button"
-                      className="edit-product-button"
-                      onClick={() => handleEditProduct(product)}
-                      aria-label={`Edit ${product.name}`}
-                    >
-                      <Pencil size={16} />
-                      Edit
-                    </button>
+                    <div className="product-action-buttons">
+                      <button
+                        type="button"
+                        className="edit-product-button"
+                        onClick={() => handleEditProduct(product)}
+                        aria-label={`Edit ${product.name}`}
+                      >
+                        <Pencil size={15} />
+                        Edit
+                      </button>
+
+                      <button
+                        type="button"
+                        className="delete-product-button"
+                        onClick={() => setDeletingProduct(product)}
+                        aria-label={`Delete ${product.name}`}
+                      >
+                        <Trash2 size={15} />
+                        Delete
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -168,6 +198,47 @@ function ProductList() {
           onUpdate={handleUpdateProduct}
           onClose={() => setEditingProduct(null)}
         />
+      )}
+
+      {deletingProduct && (
+        <div className="product-modal-backdrop">
+          <div
+            className="delete-confirmation-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-title"
+          >
+            <div className="delete-warning-icon">
+              <AlertTriangle size={26} />
+            </div>
+
+            <h3 id="delete-title">Delete Product?</h3>
+
+            <p>
+              Are you sure you want to delete{" "}
+              <strong>{deletingProduct.name}</strong>? This action cannot be
+              undone.
+            </p>
+
+            <div className="product-form-actions">
+              <button
+                type="button"
+                className="cancel-product-button"
+                onClick={() => setDeletingProduct(null)}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                className="confirm-delete-button"
+                onClick={handleDeleteProduct}
+              >
+                Delete Product
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );
