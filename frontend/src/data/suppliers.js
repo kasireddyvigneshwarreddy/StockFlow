@@ -1,0 +1,48 @@
+
+export const suppliers = [
+  {
+    id: "SUP001",
+    name: "TechWorld Distributors",
+    contact: "Rahul Sharma",
+    email: "rahul@techworld.com",
+    phone: "9876543210",
+    address: "Hyderabad, India",
+    status: "Active",
+  },
+  {
+    id: "SUP002",
+    name: "Global Electronics",
+    contact: "Priya Reddy",
+    email: "priya@globalelectronics.com",
+    phone: "9876543211",
+    address: "Vijayawada, India",
+    status: "Active",
+  },
+  {
+    id: "SUP003",
+    name: "Modern Furniture Co.",
+    contact: "Arjun Kumar",
+    email: "arjun@modernfurniture.com",
+    phone: "9876543212",
+    address: "Guntur, India",
+    status: "Inactive",
+  },
+  {
+    id: "SUP004",
+    name: "Smart Accessories",
+    contact: "Sneha Patel",
+    email: "sneha@smartaccessories.com",
+    phone: "9876543213",
+    address: "Bangalore, India",
+    status: "Active",
+  },
+  {
+    id: "SUP005",
+    name: "Prime Wholesale",
+    contact: "Kiran Rao",
+    email: "kiran@primewholesale.com",
+    phone: "9876543214",
+    address: "Chennai, India",
+    status: "Active",
+  },
+];
