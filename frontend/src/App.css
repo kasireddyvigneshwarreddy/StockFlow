@@ -1651,6 +1651,158 @@ td strong {
   }
 }
 
+/* SUPPLIER MANAGEMENT */
+
+.supplier-section {
+  margin-top: 30px;
+  min-width: 0;
+}
+
+.supplier-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.supplier-heading h2 {
+  font-size: 21px;
+  margin: 5px 0;
+}
+
+.supplier-heading p:not(.welcome-label) {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.supplier-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.supplier-stat-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  color: #2563eb;
+}
+
+.supplier-stat-card span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.supplier-stat-card h3 {
+  color: #0f172a;
+  font-size: 23px;
+  margin-top: 5px;
+}
+
+.supplier-toolbar {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.supplier-toolbar .product-search {
+  flex: 1;
+}
+
+.supplier-toolbar select {
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: white;
+  color: #334155;
+}
+
+.supplier-table-panel {
+  overflow: hidden;
+  min-width: 0;
+}
+
+.supplier-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.supplier-name-cell strong {
+  font-size: 13px;
+}
+
+.supplier-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px;
+  background: #eff6ff;
+  color: #2563eb;
+  border-radius: 9px;
+}
+
+.supplier-contact-details {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.supplier-contact-details span,
+.supplier-address {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.supplier-contact-details svg,
+.supplier-address svg {
+  flex-shrink: 0;
+}
+
+.supplier-modal {
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+@media (max-width: 768px) {
+  .supplier-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .supplier-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .supplier-toolbar {
+    flex-direction: column;
+  }
+
+  .supplier-toolbar select {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .supplier-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .supplier-stat-card {
+    padding: 15px;
+  }
+}
+
+
 
 
 
