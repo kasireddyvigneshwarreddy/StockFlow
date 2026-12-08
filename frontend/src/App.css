@@ -1359,3 +1359,35 @@ td strong {
   }
 }
 
+/* EDIT PRODUCT BUTTON */
+
+.edit-product-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 1px solid #bfdbfe;
+  border-radius: 7px;
+  background: #eff6ff;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.edit-product-button:hover {
+  background: #dbeafe;
+}
+
+.edit-product-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.product-table th:last-child,
+.product-table td:last-child {
+  text-align: center;
+}
+
