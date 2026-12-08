@@ -6,7 +6,7 @@ import TransactionsTable from "../components/TransactionsTable";
 import LowStockAlerts from "../components/LowStockAlerts";
 import ProductList from "../components/ProductList";
 import SupplierList from "../components/SupplierList";
-
+import PurchaseList from "../components/PurchaseList";
 import { dashboardStats } from "../data/dashboardStats";
 
 function Dashboard() {
@@ -24,14 +24,7 @@ function Dashboard() {
 
       <div className="stats-grid">
         {dashboardStats.map((stat) => (
-          <StatCard
-            key={stat.id}
-            title={stat.title}
-            value={stat.value}
-            change={stat.change}
-            icon={stat.icon}
-            color={stat.color}
-          />
+          <StatCard key={stat.title} {...stat} />
         ))}
       </div>
 
@@ -41,12 +34,10 @@ function Dashboard() {
       </div>
 
       <TransactionsTable />
-
       <LowStockAlerts />
-
       <ProductList />
-
       <SupplierList />
+      <PurchaseList />
     </section>
   );
 }
