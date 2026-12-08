@@ -1479,4 +1479,73 @@ td strong {
   }
 }
 
+/* ADVANCED PRODUCT FILTERS */
+
+.advanced-product-filters {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.advanced-product-filters .product-search {
+  flex: 1 1 220px;
+}
+
+.advanced-product-filters select {
+  min-width: 145px;
+  cursor: pointer;
+}
+
+.reset-product-filters {
+  padding: 11px 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #475569;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reset-product-filters:hover {
+  background: #f1f5f9;
+}
+
+.product-results-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 12px 0;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.product-results-info span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 768px) {
+  .advanced-product-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .advanced-product-filters .product-search {
+    flex: 1;
+  }
+
+  .advanced-product-filters select {
+    width: 100%;
+  }
+
+  .product-results-info {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+
 
