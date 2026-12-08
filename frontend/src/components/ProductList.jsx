@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Search,
   Package,
@@ -10,14 +10,25 @@ import {
   ClipboardList,
 } from "lucide-react";
 
-import { products } from "../data/products";
-import { initialStockHistory } from "../data/stockHistory";
+import { api } from "../services/api";
 import AddProductForm from "./AddProductForm";
 import StockAdjustment from "./StockAdjustment";
 import StockHistory from "./StockHistory";
 
+function getItems(response) {
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.data?.data)) return response.data.data;
+  if (Array.isArray(response?.products)) return response.products;
+  return [];
+}
+
 function ProductList() {
-  const [productList, setProductList] = useState(products);
+  const [productList, setProductList] = useState([]);
+  const [stockHistory, setStockHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [stockFilter, setStockFilter] = useState("All");
@@ -27,7 +38,45 @@ function ProductList() {
   const [editingProduct, setEditingProduct] = useState(null);
   const [deletingProduct, setDeletingProduct] = useState(null);
   const [adjustingProduct, setAdjustingProduct] = useState(null);
-  const [stockHistory, setStockHistory] = useState(initialStockHistory);
+
+  async function loadProducts() {
+    const response = await api.getProducts();
+    setProductList(getItems(response));
+  }
+
+  async function loadStockHistory() {
+    const response = await api.getStockHistory();
+    const records = getItems(response);
+
+    setStockHistory(
+      records.map((item) => ({
+        ...item,
+        productId: item.productId,
+        productName: item.product?.name || item.productName || "Product",
+        date: item.createdAt
+          ? new Date(item.createdAt).toISOString().slice(0, 10)
+          : item.date,
+      }))
+    );
+  }
+
+  async function refreshData() {
+    setError("");
+    setLoading(true);
+
+    try {
+      await loadProducts();
+      await loadStockHistory();
+    } catch (err) {
+      setError(err.message || "Unable to load inventory.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    refreshData();
+  }, []);
 
   const categories = [
     "All",
@@ -36,9 +85,12 @@ function ProductList() {
 
   const filteredProducts = useMemo(() => {
     const result = productList.filter((product) => {
+      const searchText = search.toLowerCase();
+
       const matchesSearch =
-        product.name.toLowerCase().includes(search.toLowerCase()) ||
-        product.id.toLowerCase().includes(search.toLowerCase());
+        product.name?.toLowerCase().includes(searchText) ||
+        product.productCode?.toLowerCase().includes(searchText) ||
+        product.id?.toLowerCase().includes(searchText);
 
       const matchesCategory =
         category === "All" || product.category === category;
@@ -77,66 +129,60 @@ function ProductList() {
     return result;
   }, [productList, search, category, stockFilter, sortBy]);
 
-  function handleAddProduct(newProduct) {
-    setProductList((previous) => [newProduct, ...previous]);
+  async function handleAddProduct(newProduct) {
+    await api.createProduct(newProduct);
+    await loadProducts();
     setShowForm(false);
-    setSearch("");
-    setCategory("All");
-    setStockFilter("All");
-    setSortBy("default");
+    resetFilters();
   }
 
-  function handleUpdateProduct(updatedProduct) {
-    setProductList((previous) =>
-      previous.map((product) =>
-        product.id === updatedProduct.id ? updatedProduct : product
-      )
-    );
+  async function handleUpdateProduct(updatedProduct) {
+    await api.updateProduct(updatedProduct.id, {
+      productCode: updatedProduct.productCode,
+      name: updatedProduct.name,
+      category: updatedProduct.category,
+      price: Number(updatedProduct.price),
+      stock: Number(updatedProduct.stock),
+    });
+
+    await loadProducts();
     setEditingProduct(null);
   }
 
-  function handleDeleteProduct() {
+  async function handleDeleteProduct() {
     if (!deletingProduct) return;
 
-    setProductList((previous) =>
-      previous.filter((product) => product.id !== deletingProduct.id)
-    );
-
-    setDeletingProduct(null);
+    try {
+      setError("");
+      await api.deleteProduct(deletingProduct.id);
+      setDeletingProduct(null);
+      await loadProducts();
+    } catch (err) {
+      setError(err.message || "Unable to delete product.");
+    }
   }
 
-  function handleStockAdjustment({ product, type, quantity, reason }) {
-    const previousStock = product.stock;
+  async function handleStockAdjustment({
+    product,
+    type,
+    quantity,
+    reason,
+  }) {
+    try {
+      setError("");
 
-    const newStock =
-      type === "IN"
-        ? previousStock + quantity
-        : previousStock - quantity;
+      await api.adjustStock({
+        productId: product.id,
+        type,
+        quantity: Number(quantity),
+        reason,
+      });
 
-    if (newStock < 0) return;
-
-    setProductList((previous) =>
-      previous.map((item) =>
-        item.id === product.id
-          ? { ...item, stock: newStock }
-          : item
-      )
-    );
-
-    const historyEntry = {
-      id: Date.now(),
-      productId: product.id,
-      productName: product.name,
-      type,
-      quantity,
-      previousStock,
-      newStock,
-      reason,
-      date: new Date().toISOString().slice(0, 10),
-    };
-
-    setStockHistory((previous) => [historyEntry, ...previous]);
-    setAdjustingProduct(null);
+      setAdjustingProduct(null);
+      await Promise.all([loadProducts(), loadStockHistory()]);
+    } catch (err) {
+      setError(err.message || "Unable to adjust stock.");
+    }
   }
 
   function resetFilters() {
@@ -162,18 +208,30 @@ function ProductList() {
         </button>
       </div>
 
+      {error && (
+        <div className="product-form-error">
+          {error}
+          <button onClick={refreshData} type="button">
+            Retry
+          </button>
+        </div>
+      )}
+
       <div className="product-filters advanced-product-filters">
         <div className="product-search">
           <Search size={18} />
           <input
             type="text"
-            placeholder="Search by product name or ID..."
+            placeholder="Search by product name or code..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
 
-        <select value={category} onChange={(e) => setCategory(e.target.value)}>
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+        >
           {categories.map((item) => (
             <option key={item} value={item}>
               {item === "All" ? "All Categories" : item}
@@ -210,7 +268,9 @@ function ProductList() {
       </div>
 
       <div className="product-results-info">
-        Showing {filteredProducts.length} of {productList.length} products
+        {loading
+          ? "Loading products..."
+          : `Showing ${filteredProducts.length} of ${productList.length} products`}
       </div>
 
       <div className="panel product-table-panel">
@@ -229,71 +289,82 @@ function ProductList() {
             </thead>
 
             <tbody>
-              {filteredProducts.map((product) => (
-                <tr key={product.id}>
-                  <td>
-                    <div className="product-name-cell">
-                      <span className="product-icon">
-                        <Package size={18} />
-                      </span>
-                      {product.name}
-                    </div>
-                  </td>
+              {!loading &&
+                filteredProducts.map((product) => (
+                  <tr key={product.id}>
+                    <td>
+                      <div className="product-name-cell">
+                        <span className="product-icon">
+                          <Package size={18} />
+                        </span>
+                        {product.name}
+                      </div>
+                    </td>
 
-                  <td>{product.id}</td>
-                  <td>{product.category}</td>
-                  <td>₹{product.price.toLocaleString("en-IN")}</td>
-                  <td>{product.stock}</td>
+                    <td>{product.productCode}</td>
+                    <td>{product.category}</td>
+                    <td>
+                      ₹{Number(product.price).toLocaleString("en-IN")}
+                    </td>
+                    <td>{product.stock}</td>
 
-                  <td>
-                    <span
-                      className={`transaction-status ${
-                        product.stock === 0
-                          ? "cancelled"
+                    <td>
+                      <span
+                        className={`transaction-status ${
+                          product.stock === 0
+                            ? "cancelled"
+                            : product.stock < 10
+                              ? "pending"
+                              : "completed"
+                        }`}
+                      >
+                        {product.stock === 0
+                          ? "Out of Stock"
                           : product.stock < 10
-                            ? "pending"
-                            : "completed"
-                      }`}
-                    >
-                      {product.stock === 0
-                        ? "Out of Stock"
-                        : product.stock < 10
-                          ? "Low Stock"
-                          : "Available"}
-                    </span>
-                  </td>
+                            ? "Low Stock"
+                            : "Available"}
+                      </span>
+                    </td>
 
-                  <td>
-                    <div className="product-action-buttons">
-                      <button
-                        className="edit-product-button"
-                        onClick={() => setEditingProduct(product)}
-                      >
-                        <Pencil size={15} /> Edit
-                      </button>
+                    <td>
+                      <div className="product-action-buttons">
+                        <button
+                          className="edit-product-button"
+                          onClick={() => setEditingProduct(product)}
+                        >
+                          <Pencil size={15} /> Edit
+                        </button>
 
-                      <button
-                        className="adjust-stock-button"
-                        onClick={() => setAdjustingProduct(product)}
-                      >
-                        <ClipboardList size={15} /> Adjust
-                      </button>
+                        <button
+                          className="adjust-stock-button"
+                          onClick={() => setAdjustingProduct(product)}
+                        >
+                          <ClipboardList size={15} /> Adjust
+                        </button>
 
-                      <button
-                        className="delete-product-button"
-                        onClick={() => setDeletingProduct(product)}
-                      >
-                        <Trash2 size={15} /> Delete
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                        <button
+                          className="delete-product-button"
+                          onClick={() => setDeletingProduct(product)}
+                        >
+                          <Trash2 size={15} /> Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
 
-              {filteredProducts.length === 0 && (
+              {!loading && filteredProducts.length === 0 && (
                 <tr>
                   <td colSpan="7" className="empty-products">
                     No products match your filters.
+                  </td>
+                </tr>
+              )}
+
+              {loading && (
+                <tr>
+                  <td colSpan="7" className="empty-products">
+                    Loading inventory...
                   </td>
                 </tr>
               )}

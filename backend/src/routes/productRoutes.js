@@ -1,0 +1,12 @@
+
+const router = require("express").Router();
+const controller = require("../controllers/productController");
+const asyncHandler = require("../middleware/asyncHandler");
+
+router.get("/", asyncHandler(controller.getProducts));
+router.get("/:id", asyncHandler(controller.getProduct));
+router.post("/", asyncHandler(controller.createProduct));
+router.put("/:id", asyncHandler(controller.updateProduct));
+router.delete("/:id", asyncHandler(controller.deleteProduct));
+
+module.exports = router;

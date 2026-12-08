@@ -6,6 +6,7 @@ function AddProductForm({ onAdd, onUpdate, onClose, product }) {
   const isEditing = Boolean(product);
 
   const [formData, setFormData] = useState({
+    productCode: product?.productCode || "",
     name: product?.name || "",
     category: product?.category || "Electronics",
     price: product?.price?.toString() || "",
@@ -13,21 +14,24 @@ function AddProductForm({ onAdd, onUpdate, onClose, product }) {
   });
 
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.target;
-
-    setFormData((previous) => ({
-      ...previous,
-      [name]: value,
-    }));
+    setFormData((previous) => ({ ...previous, [name]: value }));
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    setError("");
 
     const price = Number(formData.price);
     const stock = Number(formData.stock);
+
+    if (!formData.productCode.trim()) {
+      setError("Product code is required.");
+      return;
+    }
 
     if (!formData.name.trim()) {
       setError("Product name is required.");
@@ -44,19 +48,26 @@ function AddProductForm({ onAdd, onUpdate, onClose, product }) {
       return;
     }
 
-    const updatedProduct = {
-      ...(product || {}),
-      id: product?.id || `PRD${Date.now()}`,
+    const productData = {
+      productCode: formData.productCode.trim(),
       name: formData.name.trim(),
       category: formData.category,
       price,
       stock,
     };
 
-    if (isEditing) {
-      onUpdate(updatedProduct);
-    } else {
-      onAdd(updatedProduct);
+    try {
+      setSaving(true);
+
+      if (isEditing) {
+        await onUpdate({ ...product, ...productData });
+      } else {
+        await onAdd(productData);
+      }
+    } catch (err) {
+      setError(err.message || "Unable to save product.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -84,6 +95,17 @@ function AddProductForm({ onAdd, onUpdate, onClose, product }) {
         </div>
 
         <form onSubmit={handleSubmit} className="add-product-form">
+          <label>
+            Product Code
+            <input
+              name="productCode"
+              value={formData.productCode}
+              onChange={handleChange}
+              placeholder="Example: PRD001"
+              required
+            />
+          </label>
+
           <label>
             Product Name
             <input
@@ -145,12 +167,17 @@ function AddProductForm({ onAdd, onUpdate, onClose, product }) {
               type="button"
               className="cancel-product-button"
               onClick={onClose}
+              disabled={saving}
             >
               Cancel
             </button>
 
-            <button type="submit" className="save-product-button">
-              {isEditing ? "Save Changes" : "Add Product"}
+            <button
+              type="submit"
+              className="save-product-button"
+              disabled={saving}
+            >
+              {saving ? "Saving..." : isEditing ? "Save Changes" : "Add Product"}
             </button>
           </div>
         </form>
