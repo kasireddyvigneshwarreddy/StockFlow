@@ -7,6 +7,7 @@ import LowStockAlerts from "../components/LowStockAlerts";
 import ProductList from "../components/ProductList";
 import SupplierList from "../components/SupplierList";
 import PurchaseList from "../components/PurchaseList";
+import SalesList from "../components/SalesList";
 import { dashboardStats } from "../data/dashboardStats";
 
 function Dashboard() {
@@ -38,6 +39,7 @@ function Dashboard() {
       <ProductList />
       <SupplierList />
       <PurchaseList />
+      <SalesList />
     </section>
   );
 }

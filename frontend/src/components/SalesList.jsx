@@ -1,0 +1,231 @@
+
+import { useMemo, useState } from "react";
+import {
+  Plus,
+  Search,
+  ShoppingBag,
+  IndianRupee,
+  Clock,
+  CheckCircle,
+} from "lucide-react";
+import { initialSales } from "../data/sales";
+import SalesForm from "./SalesForm";
+
+function SalesList() {
+  const [sales, setSales] = useState(initialSales);
+  const [showForm, setShowForm] = useState(false);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
+
+  const filteredSales = useMemo(() => {
+    return sales.filter((sale) => {
+      const searchText = search.toLowerCase();
+
+      const matchesSearch =
+        sale.id.toLowerCase().includes(searchText) ||
+        sale.customerName.toLowerCase().includes(searchText) ||
+        sale.productName.toLowerCase().includes(searchText);
+
+      const matchesStatus =
+        statusFilter === "All" || sale.paymentStatus === statusFilter;
+
+      return matchesSearch && matchesStatus;
+    });
+  }, [sales, search, statusFilter]);
+
+  const totalRevenue = sales
+    .filter((sale) => sale.paymentStatus === "Paid")
+    .reduce((sum, sale) => sum + sale.totalAmount, 0);
+
+  const pendingCount = sales.filter(
+    (sale) => sale.paymentStatus === "Pending"
+  ).length;
+
+  const paidCount = sales.filter(
+    (sale) => sale.paymentStatus === "Paid"
+  ).length;
+
+  const handleAddSale = (newSale) => {
+    setSales((previous) => [newSale, ...previous]);
+    setShowForm(false);
+  };
+
+  const formatCurrency = (amount) =>
+    `₹${Number(amount).toLocaleString("en-IN", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })}`;
+
+  const getStatusClass = (status) => {
+    switch (status) {
+      case "Paid":
+        return "sales-status-paid";
+      case "Refunded":
+        return "sales-status-refunded";
+      default:
+        return "sales-status-pending";
+    }
+  };
+
+  return (
+    <section className="sales-section">
+      <div className="sales-heading">
+        <div>
+          <p className="sales-eyebrow">REVENUE MANAGEMENT</p>
+          <h2>Sales Management</h2>
+          <p>Manage customer orders and track sales transactions.</p>
+        </div>
+
+        <button
+          type="button"
+          className="sales-add-button"
+          onClick={() => setShowForm(true)}
+        >
+          <Plus size={18} />
+          Create Sale
+        </button>
+      </div>
+
+      <div className="sales-stats">
+        <div className="sales-stat-card">
+          <span className="sales-stat-icon sales-icon-blue">
+            <ShoppingBag size={20} />
+          </span>
+          <div>
+            <p>Total Orders</p>
+            <h3>{sales.length}</h3>
+          </div>
+        </div>
+
+        <div className="sales-stat-card">
+          <span className="sales-stat-icon sales-icon-green">
+            <IndianRupee size={20} />
+          </span>
+          <div>
+            <p>Paid Revenue</p>
+            <h3>{formatCurrency(totalRevenue)}</h3>
+          </div>
+        </div>
+
+        <div className="sales-stat-card">
+          <span className="sales-stat-icon sales-icon-orange">
+            <Clock size={20} />
+          </span>
+          <div>
+            <p>Pending Payments</p>
+            <h3>{pendingCount}</h3>
+          </div>
+        </div>
+
+        <div className="sales-stat-card">
+          <span className="sales-stat-icon sales-icon-purple">
+            <CheckCircle size={20} />
+          </span>
+          <div>
+            <p>Paid Orders</p>
+            <h3>{paidCount}</h3>
+          </div>
+        </div>
+      </div>
+
+      <div className="sales-table-panel">
+        <div className="sales-toolbar">
+          <div>
+            <h3>Sales Transactions</h3>
+            <p>Search and review customer sales records.</p>
+          </div>
+
+          <div className="sales-filters">
+            <div className="sales-search">
+              <Search size={17} />
+              <input
+                type="text"
+                placeholder="Search sale, customer or product..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
+
+            <select
+              aria-label="Filter sales by payment status"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+            >
+              <option value="All">All Payments</option>
+              <option value="Paid">Paid</option>
+              <option value="Pending">Pending</option>
+              <option value="Refunded">Refunded</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="sales-table-wrapper">
+          <table className="sales-table">
+            <thead>
+              <tr>
+                <th>Sale ID</th>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>Product</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Total Amount</th>
+                <th>Sale Date</th>
+                <th>Payment Status</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {filteredSales.length > 0 ? (
+                filteredSales.map((sale) => (
+                  <tr key={sale.id}>
+                    <td className="sales-id-cell">{sale.id}</td>
+                    <td>{sale.customerName}</td>
+                    <td>{sale.customerPhone}</td>
+                    <td>{sale.productName}</td>
+                    <td>{sale.quantity}</td>
+                    <td>{formatCurrency(sale.unitPrice)}</td>
+                    <td className="sales-amount-cell">
+                      {formatCurrency(sale.totalAmount)}
+                    </td>
+                    <td>{sale.saleDate}</td>
+                    <td>
+                      <span
+                        className={`sales-status ${getStatusClass(
+                          sale.paymentStatus
+                        )}`}
+                      >
+                        {sale.paymentStatus}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="9" className="sales-empty-state">
+                    <ShoppingBag size={24} />
+                    <p>No sales records found.</p>
+                    <span>Try changing your search or payment filter.</span>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="sales-table-footer">
+          Showing {filteredSales.length} of {sales.length} sales records
+        </div>
+      </div>
+
+      {showForm && (
+        <SalesForm
+          onAdd={handleAddSale}
+          onClose={() => setShowForm(false)}
+        />
+      )}
+    </section>
+  );
+}
+
+export default SalesList;
