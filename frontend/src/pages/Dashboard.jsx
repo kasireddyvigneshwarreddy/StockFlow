@@ -1,13 +1,6 @@
 
-import {
-  Package,
-  Warehouse,
-  ShoppingCart,
-  AlertTriangle,
-  Plus,
-} from "lucide-react";
-
 import StatCard from "../components/StatCard";
+import { dashboardStats } from "../data/dashboardStats";
 
 function Dashboard() {
   return (
@@ -20,45 +13,19 @@ function Dashboard() {
             Welcome back! Here's what's happening with your inventory today.
           </p>
         </div>
-
-        <button className="primary-button">
-          <Plus size={18} />
-          Add Product
-        </button>
       </div>
 
       <div className="stats-grid">
-        <StatCard
-          title="Total Products"
-          value="2,450"
-          change="+12.5%"
-          icon={Package}
-          color="blue"
-        />
-
-        <StatCard
-          title="Stock Value"
-          value="₹8,45,000"
-          change="+8.2%"
-          icon={Warehouse}
-          color="purple"
-        />
-
-        <StatCard
-          title="Total Sales"
-          value="₹2,45,800"
-          change="+18.4%"
-          icon={ShoppingCart}
-          color="green"
-        />
-
-        <StatCard
-          title="Low Stock Items"
-          value="18"
-          change="Needs attention"
-          icon={AlertTriangle}
-          color="orange"
-        />
+        {dashboardStats.map((stat) => (
+          <StatCard
+            key={stat.id}
+            title={stat.title}
+            value={stat.value}
+            change={stat.change}
+            icon={stat.icon}
+            color={stat.color}
+          />
+        ))}
       </div>
 
       <div className="panel dashboard-placeholder">
