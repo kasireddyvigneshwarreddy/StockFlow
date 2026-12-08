@@ -1,6 +1,6 @@
-
 import StatCard from "../components/StatCard";
 import SalesChart from "../components/SalesChart";
+import InventoryChart from "../components/InventoryChart";
 import { dashboardStats } from "../data/dashboardStats";
 
 function Dashboard() {
@@ -31,6 +31,7 @@ function Dashboard() {
 
       <div className="charts-grid">
         <SalesChart />
+        <InventoryChart />
       </div>
     </section>
   );
