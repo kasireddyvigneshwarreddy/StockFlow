@@ -1,5 +1,6 @@
 
 import StatCard from "../components/StatCard";
+import SalesChart from "../components/SalesChart";
 import { dashboardStats } from "../data/dashboardStats";
 
 function Dashboard() {
@@ -28,13 +29,8 @@ function Dashboard() {
         ))}
       </div>
 
-      <div className="panel dashboard-placeholder">
-        <h3>Welcome to StockFlow</h3>
-        <p>
-          Your inventory dashboard is ready. Sales analytics,
-          inventory distribution and transaction modules
-          will be added in upcoming features.
-        </p>
+      <div className="charts-grid">
+        <SalesChart />
       </div>
     </section>
   );
