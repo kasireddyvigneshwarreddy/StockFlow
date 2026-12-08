@@ -3,6 +3,7 @@ import SalesChart from "../components/SalesChart";
 import InventoryChart from "../components/InventoryChart";
 import { dashboardStats } from "../data/dashboardStats";
 import TransactionsTable from "../components/TransactionsTable";
+import LowStockAlerts from "../components/LowStockAlerts";
 
 function Dashboard() {
   return (
@@ -35,6 +36,7 @@ function Dashboard() {
         <InventoryChart />
       </div>
       <TransactionsTable />
+      <LowStockAlerts />
     </section>
     
   );

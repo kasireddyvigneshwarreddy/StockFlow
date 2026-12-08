@@ -924,3 +924,90 @@ td strong {
   background: #fee2e2;
   color: #b91c1c;
 }
+.low-stock-panel {
+  margin-top: 24px;
+  min-width: 0;
+}
+
+.low-stock-count {
+  background: #fee2e2;
+  color: #b91c1c;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.low-stock-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.low-stock-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px 12px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.low-stock-product {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.low-stock-icon {
+  background: #eff6ff;
+  color: #2563eb;
+  padding: 10px;
+  border-radius: 10px;
+  display: flex;
+}
+
+.low-stock-product h4 {
+  font-size: 14px;
+  margin: 0 0 5px;
+}
+
+.low-stock-product p {
+  color: #64748b;
+  font-size: 12px;
+  margin: 0;
+}
+
+.stock-details {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: right;
+}
+
+.stock-level {
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.minimum-stock {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.stock-warning-icon {
+  color: #dc2626;
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .low-stock-item {
+    gap: 8px;
+    padding: 14px 4px;
+  }
+
+  .low-stock-product h4 {
+    font-size: 12px;
+  }
+}
