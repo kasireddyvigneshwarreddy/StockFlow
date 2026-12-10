@@ -1,4 +1,6 @@
 
+import { useEffect, useState } from "react";
+import { api } from "../services/api";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -10,9 +12,40 @@ import {
   Legend,
 } from "recharts";
 
-import { salesData } from "../data/salesData";
 
 function SalesChart() {
+  const [salesData, setSalesData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([api.getSales(), api.getPurchases()])
+      .then(([salesResponse, purchaseResponse]) => {
+        const now = new Date();
+        const months = Array.from({ length: 12 }, (_, index) => {
+          const date = new Date(now.getFullYear(), now.getMonth() - 11 + index, 1);
+          const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+          return { key, month: date.toLocaleString("en-IN", { month: "short" }), sales: 0, purchases: 0 };
+        });
+        const byMonth = new Map(months.map((month) => [month.key, month]));
+        (salesResponse.data || []).forEach((sale) => {
+          const date = new Date(sale.saleDate || sale.createdAt);
+          const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+          if (byMonth.has(key)) byMonth.get(key).sales += Number(sale.totalAmount || 0);
+        });
+        (purchaseResponse.data || []).forEach((purchase) => {
+          const date = new Date(purchase.purchaseDate || purchase.createdAt);
+          const key = date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+          if (byMonth.has(key)) byMonth.get(key).purchases += Number(purchase.totalAmount || 0);
+        });
+        if (active) setSalesData(months.map(({ month, sales, purchases }) => ({ month, sales, purchases })));
+      })
+      .catch((err) => { if (active) setError(err.message || "Unable to load chart data."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
   return (
     <div className="panel sales-panel">
       <div className="panel-header">
@@ -22,7 +55,8 @@ function SalesChart() {
         </div>
       </div>
 
-      <div className="sales-chart">
+      {error && <p className="product-form-error" role="alert">{error}</p>}
+      {loading ? <p>Loading sales overview...</p> : <div className="sales-chart">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={salesData}>
             <defs>
@@ -35,7 +69,7 @@ function SalesChart() {
             <CartesianGrid strokeDasharray="3 3" vertical={false} />
             <XAxis dataKey="month" />
             <YAxis tickFormatter={(value) => `${value / 1000}k`} />
-            <Tooltip formatter={(value) => `₹${value.toLocaleString("en-IN")}`} />
+            <Tooltip formatter={(value) => `₹${Number(value).toLocaleString("en-IN")}`} />
             <Legend />
 
             <Area
@@ -57,7 +91,7 @@ function SalesChart() {
             />
           </AreaChart>
         </ResponsiveContainer>
-      </div>
+      </div>}
     </div>
   );
 }
