@@ -38,6 +38,7 @@ function PurchaseList() {
       setSuppliers(getItems(supplierResponse));
       setPurchases(getItems(purchaseResponse).map((purchase) => ({
         ...purchase,
+        databaseId: purchase.id,
         id: purchase.purchaseCode || purchase.id,
         supplierName: purchase.supplier?.name || "Supplier",
         productName: purchase.product?.name || "Product",
@@ -102,6 +103,22 @@ function PurchaseList() {
       setError(err.message || "Unable to create purchase.");
     }
   };
+
+  async function handlePurchaseStatusChange(purchase, status) {
+    try {
+      setError("");
+      await api.updatePurchaseStatus(purchase.databaseId, status);
+      await loadData();
+    } catch (err) {
+      setError(err.message || "Unable to update purchase status.");
+    }
+  }
+
+  function getAllowedStatuses(status) {
+    if (status === "Pending") return ["Pending", "Ordered", "Cancelled"];
+    if (status === "Ordered") return ["Ordered", "Received", "Cancelled"];
+    return [status];
+  }
 
   const getStatusClass = (status) => {
     switch (status) {
@@ -248,13 +265,16 @@ function PurchaseList() {
                     </td>
                     <td>{purchase.purchaseDate}</td>
                     <td>
-                      <span
-                        className={`purchase-status ${getStatusClass(
-                          purchase.status
-                        )}`}
+                      <select
+                        className={`purchase-status ${getStatusClass(purchase.status)}`}
+                        aria-label={`Status for purchase ${purchase.id}`}
+                        value={purchase.status}
+                        onChange={(event) => handlePurchaseStatusChange(purchase, event.target.value)}
                       >
-                        {purchase.status}
-                      </span>
+                        {getAllowedStatuses(purchase.status).map((status) => (
+                          <option key={status} value={status}>{status}</option>
+                        ))}
+                      </select>
                     </td>
                   </tr>
                 ))
