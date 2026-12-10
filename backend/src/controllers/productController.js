@@ -1,5 +1,26 @@
-
 const prisma = require("../config/prisma");
+
+function isNonEmptyString(value) {
+  return typeof value === "string" && value.trim().length > 0;
+}
+
+function handleProductError(error, res) {
+  if (error.code === "P2002") {
+    return res.status(409).json({
+      success: false,
+      message: "A product with this product code already exists",
+    });
+  }
+
+  if (error.code === "P2025") {
+    return res.status(404).json({
+      success: false,
+      message: "Product not found",
+    });
+  }
+
+  throw error;
+}
 
 exports.getProducts = async (req, res) => {
   const products = await prisma.product.findMany({
@@ -23,34 +44,62 @@ exports.getProduct = async (req, res) => {
 exports.createProduct = async (req, res) => {
   const { productCode, name, category, price, stock = 0 } = req.body;
 
-  if (!productCode || !name || !category ||
-      !Number.isFinite(Number(price)) || Number(price) <= 0 ||
-      !Number.isInteger(Number(stock)) || Number(stock) < 0) {
+  if (
+    !isNonEmptyString(productCode) ||
+    !isNonEmptyString(name) ||
+    !isNonEmptyString(category) ||
+    !Number.isFinite(Number(price)) ||
+    Number(price) <= 0 ||
+    !Number.isInteger(Number(stock)) ||
+    Number(stock) < 0
+  ) {
     return res.status(400).json({
       success: false,
       message: "Provide valid product code, name, category, price and stock",
     });
   }
 
-  const product = await prisma.product.create({
-    data: {
-      productCode: productCode.trim(),
-      name: name.trim(),
-      category: category.trim(),
-      price: Number(price),
-      stock: Number(stock),
-    },
-  });
+  try {
+    const product = await prisma.product.create({
+      data: {
+        productCode: productCode.trim(),
+        name: name.trim(),
+        category: category.trim(),
+        price: Number(price),
+        stock: Number(stock),
+      },
+    });
 
-  res.status(201).json({ success: true, data: product });
+    return res.status(201).json({ success: true, data: product });
+  } catch (error) {
+    return handleProductError(error, res);
+  }
 };
 
 exports.updateProduct = async (req, res) => {
-  const { name, category, price, stock } = req.body;
+  const { productCode, name, category, price, stock } = req.body;
   const data = {};
 
-  if (name !== undefined) data.name = String(name).trim();
-  if (category !== undefined) data.category = String(category).trim();
+  if (productCode !== undefined) {
+    if (!isNonEmptyString(productCode)) {
+      return res.status(400).json({ success: false, message: "Invalid product code" });
+    }
+    data.productCode = productCode.trim();
+  }
+
+  if (name !== undefined) {
+    if (!isNonEmptyString(name)) {
+      return res.status(400).json({ success: false, message: "Invalid product name" });
+    }
+    data.name = name.trim();
+  }
+
+  if (category !== undefined) {
+    if (!isNonEmptyString(category)) {
+      return res.status(400).json({ success: false, message: "Invalid category" });
+    }
+    data.category = category.trim();
+  }
 
   if (price !== undefined) {
     if (!Number.isFinite(Number(price)) || Number(price) <= 0) {
@@ -66,15 +115,29 @@ exports.updateProduct = async (req, res) => {
     data.stock = Number(stock);
   }
 
-  const product = await prisma.product.update({
-    where: { id: req.params.id },
-    data,
-  });
+  if (Object.keys(data).length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Provide at least one valid product field to update",
+    });
+  }
 
-  res.json({ success: true, data: product });
+  try {
+    const product = await prisma.product.update({
+      where: { id: req.params.id },
+      data,
+    });
+    return res.json({ success: true, data: product });
+  } catch (error) {
+    return handleProductError(error, res);
+  }
 };
 
 exports.deleteProduct = async (req, res) => {
-  await prisma.product.delete({ where: { id: req.params.id } });
-  res.json({ success: true, message: "Product deleted successfully" });
+  try {
+    await prisma.product.delete({ where: { id: req.params.id } });
+    return res.json({ success: true, message: "Product deleted successfully" });
+  } catch (error) {
+    return handleProductError(error, res);
+  }
 };
