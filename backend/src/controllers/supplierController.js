@@ -1,6 +1,18 @@
 
 const prisma = require("../config/prisma");
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function mapSupplierError(error, res) {
+  if (error.code === "P2002") {
+    return res.status(409).json({ success: false, message: "Supplier code or email already exists" });
+  }
+  if (error.code === "P2025") {
+    return res.status(404).json({ success: false, message: "Supplier not found" });
+  }
+  throw error;
+}
+
 exports.getSuppliers = async (req, res) => {
   const suppliers = await prisma.supplier.findMany({
     orderBy: { createdAt: "desc" },
@@ -23,17 +35,18 @@ exports.getSupplier = async (req, res) => {
 exports.createSupplier = async (req, res) => {
   const { supplierCode, name, contact, email, phone, address } = req.body;
 
-  if (!supplierCode || !name || !contact || !email || !phone || !address) {
+  if ([supplierCode, name, contact, email, phone, address].some((value) => typeof value !== "string" || !value.trim())) {
     return res.status(400).json({
       success: false,
       message: "All supplier fields are required",
     });
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!EMAIL_PATTERN.test(email.trim())) {
     return res.status(400).json({ success: false, message: "Invalid email address" });
   }
 
+  try {
   const supplier = await prisma.supplier.create({
     data: {
       supplierCode: supplierCode.trim(),
@@ -45,7 +58,10 @@ exports.createSupplier = async (req, res) => {
     },
   });
 
-  res.status(201).json({ success: true, data: supplier });
+  return res.status(201).json({ success: true, data: supplier });
+  } catch (error) {
+    return mapSupplierError(error, res);
+  }
 };
 
 exports.updateSupplier = async (req, res) => {
@@ -62,15 +78,32 @@ exports.updateSupplier = async (req, res) => {
     return res.status(400).json({ success: false, message: "Invalid email address" });
   }
 
-  const supplier = await prisma.supplier.update({
-    where: { id: req.params.id },
-    data,
-  });
+  if (Object.keys(data).length === 0) {
+    return res.status(400).json({ success: false, message: "Provide fields to update" });
+  }
+  if (data.status && !["Active", "Inactive"].includes(data.status)) {
+    return res.status(400).json({ success: false, message: "Invalid supplier status" });
+  }
+  if (data.email) {
+    if (!EMAIL_PATTERN.test(data.email)) {
+      return res.status(400).json({ success: false, message: "Invalid email address" });
+    }
+    data.email = data.email.toLowerCase();
+  }
 
-  res.json({ success: true, data: supplier });
+  try {
+    const supplier = await prisma.supplier.update({ where: { id: req.params.id }, data });
+    return res.json({ success: true, data: supplier });
+  } catch (error) {
+    return mapSupplierError(error, res);
+  }
 };
 
 exports.deleteSupplier = async (req, res) => {
-  await prisma.supplier.delete({ where: { id: req.params.id } });
-  res.json({ success: true, message: "Supplier deleted successfully" });
+  try {
+    await prisma.supplier.delete({ where: { id: req.params.id } });
+    return res.json({ success: true, message: "Supplier deleted successfully" });
+  } catch (error) {
+    return mapSupplierError(error, res);
+  }
 };
