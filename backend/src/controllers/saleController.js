@@ -1,6 +1,7 @@
 
 const { randomUUID } = require("crypto");
 const prisma = require("../config/prisma");
+const { isPaymentStatus, isInitialPaymentStatus } = require("../utils/paymentStatus");
 
 exports.getSales = async (req, res) => {
   const sales = await prisma.sale.findMany({
@@ -25,7 +26,7 @@ exports.createSale = async (req, res) => {
       typeof productId !== "string" || !productId.trim() ||
       !Number.isSafeInteger(quantity) || quantity <= 0 ||
       !Number.isFinite(Number(unitPrice)) || Number(unitPrice) <= 0 ||
-      !["Paid", "Pending"].includes(paymentStatus)) {
+      !isInitialPaymentStatus(paymentStatus)) {
     return res.status(400).json({ success: false, message: "Invalid sales details" });
   }
 
@@ -90,7 +91,7 @@ exports.createSale = async (req, res) => {
 exports.updatePaymentStatus = async (req, res) => {
   const { paymentStatus } = req.body;
 
-  if (!["Paid", "Pending", "Refunded"].includes(paymentStatus)) {
+  if (!isPaymentStatus(paymentStatus)) {
     return res.status(400).json({ success: false, message: "Invalid payment status" });
   }
 
