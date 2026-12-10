@@ -45,8 +45,9 @@ exports.adjustStock = async (req, res) => {
     const update = await tx.product.updateMany({
       where: {
         id: productId,
-        stock: product.stock,
-        ...(type === "OUT" ? { stock: { equals: product.stock, gte: quantity } } : {}),
+        stock: type === "OUT"
+          ? { equals: product.stock, gte: quantity }
+          : product.stock,
       },
       data: {
         stock: type === "IN" ? { increment: quantity } : { decrement: quantity },
