@@ -70,10 +70,10 @@ function ProductList() {
     setPagination(response.pagination || { page: currentPage, limit: 25, total: getItems(response).length, totalPages: 1 });
   }
 
-  async function loadStockHistory() {
+  async function loadStockHistory(page = stockHistoryPage) {
     setStockHistoryLoading(true);
     try {
-      const response = await api.getStockHistory({ page: stockHistoryPage, limit: 10 });
+      const response = await api.getStockHistory({ page, limit: 10 });
       const records = getItems(response);
       setStockHistory(
         records.map((item) => ({
@@ -85,7 +85,7 @@ function ProductList() {
             : item.date,
         }))
       );
-      setStockHistoryPagination(response.pagination || { page: stockHistoryPage, limit: 10, total: records.length, totalPages: 1 });
+      setStockHistoryPagination(response.pagination || { page, limit: 10, total: records.length, totalPages: 1 });
     } catch (err) {
       setError(err.message || "Unable to load stock history.");
     } finally {
@@ -111,7 +111,7 @@ function ProductList() {
   }, [currentPage, search, category, stockFilter]);
 
   useEffect(() => {
-    loadStockHistory();
+    loadStockHistory(stockHistoryPage);
   }, [stockHistoryPage]);
 
   const categories = ["All", ...availableCategories];
@@ -212,7 +212,8 @@ function ProductList() {
       });
 
       setAdjustingProduct(null);
-      await Promise.all([loadProducts(), loadStockHistory()]);
+      setStockHistoryPage(1);
+      await Promise.all([loadProducts(), loadStockHistory(1)]);
     } catch (err) {
       setError(err.message || "Unable to adjust stock.");
     }
