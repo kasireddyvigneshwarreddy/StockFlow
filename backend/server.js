@@ -49,6 +49,25 @@ app.get("/api/health", async (req, res) => {
   });
 });
 
+app.get("/api/ready", async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    return res.status(200).json({
+      success: true,
+      ready: true,
+      database: "connected",
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    return res.status(503).json({
+      success: false,
+      ready: false,
+      database: "disconnected",
+      timestamp: new Date().toISOString(),
+    });
+  }
+});
+
 app.use("/api/products", productRoutes);
 app.use("/api/suppliers", supplierRoutes);
 app.use("/api/purchases", purchaseRoutes);
