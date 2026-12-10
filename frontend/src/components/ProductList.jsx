@@ -45,6 +45,8 @@ function ProductList() {
   const [productList, setProductList] = useState([]);
   const [stockHistory, setStockHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, limit: 25, total: 0, totalPages: 1 });
   const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
@@ -58,8 +60,22 @@ function ProductList() {
   const [adjustingProduct, setAdjustingProduct] = useState(null);
 
   async function loadProducts() {
-    const response = await api.getProducts();
+    const stockStatus = stockFilter === "Available"
+      ? "available"
+      : stockFilter === "Low Stock"
+        ? "low"
+        : stockFilter === "Out of Stock"
+          ? "out"
+          : "";
+    const response = await api.getProducts({
+      page: currentPage,
+      limit: 25,
+      search,
+      category: category === "All" ? "" : category,
+      stockStatus,
+    });
     setProductList(getItems(response));
+    setPagination(response.pagination || { page: currentPage, limit: 25, total: getItems(response).length, totalPages: 1 });
   }
 
   async function loadStockHistory() {
@@ -94,7 +110,7 @@ function ProductList() {
 
   useEffect(() => {
     refreshData();
-  }, []);
+  }, [currentPage, search, category, stockFilter]);
 
   const categories = [
     "All",
@@ -204,6 +220,7 @@ function ProductList() {
   }
 
   function resetFilters() {
+    setCurrentPage(1);
     setSearch("");
     setCategory("All");
     setStockFilter("All");
@@ -250,13 +267,13 @@ function ProductList() {
             type="text"
             placeholder="Search by product name or code..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setCurrentPage(1); setSearch(e.target.value); }}
           />
         </div>
 
         <select
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
+          onChange={(e) => { setCurrentPage(1); setCategory(e.target.value); }}
         >
           {categories.map((item) => (
             <option key={item} value={item}>
@@ -267,7 +284,7 @@ function ProductList() {
 
         <select
           value={stockFilter}
-          onChange={(e) => setStockFilter(e.target.value)}
+          onChange={(e) => { setCurrentPage(1); setStockFilter(e.target.value); }}
         >
           <option value="All">All Stock Levels</option>
           <option value="Available">Available</option>
@@ -293,10 +310,18 @@ function ProductList() {
         </button>
       </div>
 
+      <div className="product-pagination">
+        <span>Page {pagination.page} of {Math.max(pagination.totalPages, 1)} · {pagination.total} products</span>
+        <div>
+          <button type="button" className="reset-product-filters" disabled={currentPage <= 1 || loading} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}>Previous</button>
+          <button type="button" className="reset-product-filters" disabled={currentPage >= pagination.totalPages || loading} onClick={() => setCurrentPage((page) => page + 1)}>Next</button>
+        </div>
+      </div>
+
       <div className="product-results-info">
         {loading
           ? "Loading products..."
-          : `Showing ${filteredProducts.length} of ${productList.length} products`}
+          : `Showing ${filteredProducts.length} of ${pagination.total} products`}
       </div>
 
       <div className="panel product-table-panel">
