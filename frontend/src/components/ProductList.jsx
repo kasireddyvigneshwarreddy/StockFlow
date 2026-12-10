@@ -29,6 +29,9 @@ function ProductList() {
   const [productList, setProductList] = useState([]);
   const [availableCategories, setAvailableCategories] = useState([]);
   const [stockHistory, setStockHistory] = useState([]);
+  const [stockHistoryPage, setStockHistoryPage] = useState(1);
+  const [stockHistoryPagination, setStockHistoryPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
+  const [stockHistoryLoading, setStockHistoryLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
   const [pagination, setPagination] = useState({ page: 1, limit: 25, total: 0, totalPages: 1 });
@@ -68,19 +71,26 @@ function ProductList() {
   }
 
   async function loadStockHistory() {
-    const response = await api.getStockHistory();
-    const records = getItems(response);
-
-    setStockHistory(
-      records.map((item) => ({
-        ...item,
-        productId: item.productId,
-        productName: item.product?.name || item.productName || "Product",
-        date: item.createdAt
-          ? new Date(item.createdAt).toISOString().slice(0, 10)
-          : item.date,
-      }))
-    );
+    setStockHistoryLoading(true);
+    try {
+      const response = await api.getStockHistory({ page: stockHistoryPage, limit: 10 });
+      const records = getItems(response);
+      setStockHistory(
+        records.map((item) => ({
+          ...item,
+          productId: item.productId,
+          productName: item.product?.name || item.productName || "Product",
+          date: item.createdAt
+            ? new Date(item.createdAt).toISOString().slice(0, 10)
+            : item.date,
+        }))
+      );
+      setStockHistoryPagination(response.pagination || { page: stockHistoryPage, limit: 10, total: records.length, totalPages: 1 });
+    } catch (err) {
+      setError(err.message || "Unable to load stock history.");
+    } finally {
+      setStockHistoryLoading(false);
+    }
   }
 
   async function refreshData() {
@@ -89,7 +99,6 @@ function ProductList() {
 
     try {
       await loadProducts();
-      await loadStockHistory();
     } catch (err) {
       setError(err.message || "Unable to load inventory.");
     } finally {
@@ -100,6 +109,10 @@ function ProductList() {
   useEffect(() => {
     refreshData();
   }, [currentPage, search, category, stockFilter]);
+
+  useEffect(() => {
+    loadStockHistory();
+  }, [stockHistoryPage]);
 
   const categories = ["All", ...availableCategories];
 
@@ -467,7 +480,12 @@ function ProductList() {
         </div>
       )}
 
-      <StockHistory history={stockHistory} />
+      <StockHistory
+        history={stockHistory}
+        pagination={stockHistoryPagination}
+        loading={stockHistoryLoading}
+        onPageChange={setStockHistoryPage}
+      />
     </section>
   );
 }
