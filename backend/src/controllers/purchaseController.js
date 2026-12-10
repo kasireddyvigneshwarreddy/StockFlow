@@ -1,13 +1,6 @@
-
 const { randomUUID } = require("crypto");
 const prisma = require("../config/prisma");
-
-const ALLOWED_TRANSITIONS = {
-  Pending: ["Ordered", "Cancelled"],
-  Ordered: ["Received", "Cancelled"],
-  Received: [],
-  Cancelled: [],
-};
+const { canTransitionPurchaseStatus, isPurchaseStatus } = require("../utils/purchaseTransitions");
 
 exports.getPurchases = async (req, res) => {
   const purchases = await prisma.purchase.findMany({
@@ -23,7 +16,7 @@ exports.createPurchase = async (req, res) => {
   if (!supplierId || !productId ||
       !Number.isInteger(Number(quantity)) || Number(quantity) <= 0 ||
       !Number.isFinite(Number(unitPrice)) || Number(unitPrice) <= 0 ||
-      !["Pending", "Ordered", "Received", "Cancelled"].includes(status)) {
+      !isPurchaseStatus(status)) {
     return res.status(400).json({ success: false, message: "Invalid purchase details" });
   }
 
@@ -77,9 +70,8 @@ exports.createPurchase = async (req, res) => {
 
 exports.updatePurchaseStatus = async (req, res) => {
   const { status } = req.body;
-  const valid = ["Pending", "Ordered", "Received", "Cancelled"];
 
-  if (!valid.includes(status)) {
+  if (!isPurchaseStatus(status)) {
     return res.status(400).json({ success: false, message: "Invalid purchase status" });
   }
 
@@ -93,7 +85,7 @@ exports.updatePurchaseStatus = async (req, res) => {
     }
 
     if (purchase.status === status) return purchase;
-    if (!ALLOWED_TRANSITIONS[purchase.status]?.includes(status)) {
+    if (!canTransitionPurchaseStatus(purchase.status, status)) {
       throw Object.assign(
         new Error(`Cannot change purchase from ${purchase.status} to ${status}`),
         { status: 409 }
