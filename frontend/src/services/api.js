@@ -51,7 +51,10 @@ export const api = {
   createProduct: (data) => request("/products", { method: "POST", body: JSON.stringify(data) }),
   updateProduct: (id, data) => request("/products/" + encodeURIComponent(id), { method: "PUT", body: JSON.stringify(data) }),
   deleteProduct: (id) => request("/products/" + encodeURIComponent(id), { method: "DELETE" }),
-  getStockHistory: () => request("/stock/history"),
+  getStockHistory: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return request("/stock/history" + (query ? "?" + query : ""));
+  },
   adjustStock: (data) => request("/stock/adjust", { method: "POST", body: JSON.stringify(data) }),
   getSuppliers: (params = {}) => {
     const query = new URLSearchParams(params).toString();
