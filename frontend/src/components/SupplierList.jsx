@@ -64,6 +64,16 @@ function SupplierList() {
     }
   }
 
+  async function handleSupplierStatusChange(supplier, status) {
+    try {
+      setError("");
+      await api.updateSupplier(supplier.id, { status });
+      await loadSuppliers();
+    } catch (err) {
+      setError(err.message || "Unable to update supplier status.");
+    }
+  }
+
   const activeCount = supplierList.filter(
     (supplier) => supplier.status === "Active"
   ).length;
@@ -188,15 +198,15 @@ function SupplierList() {
                   </td>
 
                   <td>
-                    <span
-                      className={`transaction-status ${
-                        supplier.status === "Active"
-                          ? "completed"
-                          : "cancelled"
-                      }`}
+                    <select
+                      className={`transaction-status ${supplier.status === "Active" ? "completed" : "cancelled"}`}
+                      aria-label={`Status for ${supplier.name}`}
+                      value={supplier.status}
+                      onChange={(event) => handleSupplierStatusChange(supplier, event.target.value)}
                     >
-                      {supplier.status}
-                    </span>
+                      <option value="Active">Active</option>
+                      <option value="Inactive">Inactive</option>
+                    </select>
                   </td>
                 </tr>
               ))}
