@@ -1,4 +1,5 @@
 const prisma = require("../config/prisma");
+const { LOW_STOCK_THRESHOLD } = require("../config/inventory");
 
 exports.getSummary = async (req, res) => {
   const [
@@ -16,7 +17,7 @@ exports.getSummary = async (req, res) => {
     prisma.supplier.count(),
     prisma.purchase.count(),
     prisma.sale.count(),
-    prisma.product.count({ where: { stock: { gt: 0, lt: 10 } } }),
+    prisma.product.count({ where: { stock: { gt: 0, lt: LOW_STOCK_THRESHOLD } } }),
     prisma.product.count({ where: { stock: 0 } }),
     prisma.sale.aggregate({
       where: { paymentStatus: "Paid" },
