@@ -24,6 +24,7 @@ async function request(endpoint, options = {}) {
 }
 
 export const api = {
+  getDashboardSummary: () => request("/dashboard/summary"),
   getProducts: (params = {}) => {
     const query = new URLSearchParams(params).toString();
     return request("/products" + (query ? "?" + query : ""));
