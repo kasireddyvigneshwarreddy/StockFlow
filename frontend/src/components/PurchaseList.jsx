@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Plus,
   Search,
@@ -9,14 +9,52 @@ import {
   CheckCircle,
   Eye,
 } from "lucide-react";
-import { initialPurchases } from "../data/purchases";
+import { api } from "../services/api";
 import PurchaseForm from "./PurchaseForm";
 
 function PurchaseList() {
-  const [purchases, setPurchases] = useState(initialPurchases);
+  const [purchases, setPurchases] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+
+  function getItems(response) {
+    return Array.isArray(response?.data) ? response.data : [];
+  }
+
+  async function loadData() {
+    setError("");
+    try {
+      const [purchaseResponse, productResponse, supplierResponse] = await Promise.all([
+        api.getPurchases(),
+        api.getProducts(),
+        api.getSuppliers(),
+      ]);
+      setProducts(getItems(productResponse));
+      setSuppliers(getItems(supplierResponse));
+      setPurchases(getItems(purchaseResponse).map((purchase) => ({
+        ...purchase,
+        id: purchase.purchaseCode || purchase.id,
+        supplierName: purchase.supplier?.name || "Supplier",
+        productName: purchase.product?.name || "Product",
+        purchaseDate: purchase.purchaseDate
+          ? new Date(purchase.purchaseDate).toISOString().slice(0, 10)
+          : "",
+      })));
+    } catch (err) {
+      setError(err.message || "Unable to load purchase records.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadData();
+  }, []);
 
   const filteredPurchases = useMemo(() => {
     return purchases.filter((purchase) => {
@@ -48,9 +86,21 @@ function PurchaseList() {
     (purchase) => purchase.status === "Received"
   ).length;
 
-  const handleAddPurchase = (newPurchase) => {
-    setPurchases((previous) => [newPurchase, ...previous]);
-    setShowForm(false);
+  const handleAddPurchase = async (newPurchase) => {
+    try {
+      setError("");
+      await api.createPurchase({
+        supplierId: newPurchase.supplierId,
+        productId: newPurchase.productId,
+        quantity: Number(newPurchase.quantity),
+        unitPrice: Number(newPurchase.unitPrice),
+        status: newPurchase.status,
+      });
+      await loadData();
+      setShowForm(false);
+    } catch (err) {
+      setError(err.message || "Unable to create purchase.");
+    }
   };
 
   const getStatusClass = (status) => {
@@ -90,6 +140,8 @@ function PurchaseList() {
           Create Purchase
         </button>
       </div>
+
+      {error && <div className="product-form-error" role="alert">{error}</div>}
 
       <div className="purchase-stats">
         <div className="purchase-stat-card">
@@ -181,7 +233,9 @@ function PurchaseList() {
             </thead>
 
             <tbody>
-              {filteredPurchases.length > 0 ? (
+              {loading ? (
+                <tr><td colSpan="8" className="purchase-empty-state">Loading purchases...</td></tr>
+              ) : filteredPurchases.length > 0 ? (
                 filteredPurchases.map((purchase) => (
                   <tr key={purchase.id}>
                     <td className="purchase-id-cell">{purchase.id}</td>
@@ -225,6 +279,8 @@ function PurchaseList() {
 
       {showForm && (
         <PurchaseForm
+          products={products}
+          suppliers={suppliers}
           onAdd={handleAddPurchase}
           onClose={() => setShowForm(false)}
         />
