@@ -1,13 +1,43 @@
 const { randomUUID } = require("crypto");
 const prisma = require("../config/prisma");
 const { canTransitionPurchaseStatus, isPurchaseStatus } = require("../utils/purchaseTransitions");
+const { parsePagination } = require("../utils/pagination");
+const { buildPurchaseWhere } = require("../utils/purchaseFilters");
 
 exports.getPurchases = async (req, res) => {
-  const purchases = await prisma.purchase.findMany({
-    include: { supplier: true, product: true },
-    orderBy: { createdAt: "desc" },
+  const { page, limit, skip } = parsePagination(req.query);
+  const { where, error } = buildPurchaseWhere(req.query);
+
+  if (error) {
+    return res.status(400).json({ success: false, message: error });
+  }
+
+  const [purchases, total, allTotal, totalValue, pendingOrders, receivedOrders] = await prisma.$transaction([
+    prisma.purchase.findMany({
+      where,
+      include: { supplier: true, product: true },
+      orderBy: { createdAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.purchase.count({ where }),
+    prisma.purchase.count(),
+    prisma.purchase.aggregate({ _sum: { totalAmount: true } }),
+    prisma.purchase.count({ where: { status: { in: ["Pending", "Ordered"] } } }),
+    prisma.purchase.count({ where: { status: "Received" } }),
+  ]);
+
+  res.json({
+    success: true,
+    data: purchases,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    summary: {
+      total: allTotal,
+      totalValue: totalValue._sum.totalAmount || 0,
+      pendingOrders,
+      receivedOrders,
+    },
   });
-  res.json({ success: true, data: purchases });
 };
 
 exports.createPurchase = async (req, res) => {
