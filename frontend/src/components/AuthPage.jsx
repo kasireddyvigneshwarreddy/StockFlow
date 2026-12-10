@@ -1,8 +1,6 @@
 
 import { useState } from "react";
-
-const API_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+import { api } from "../services/api";
 
 function AuthPage({ onLogin }) {
   const [mode, setMode] = useState("login");
@@ -18,24 +16,9 @@ function AuthPage({ onLogin }) {
     setLoading(true);
 
     try {
-      const endpoint =
-        mode === "login" ? "/auth/login" : "/auth/register";
-
-      const response = await fetch(`${API_URL}${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          mode === "login"
-            ? { email, password }
-            : { name, email, password }
-        ),
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || "Authentication failed.");
-      }
+      const result = mode === "login"
+        ? await api.login({ email, password })
+        : await api.register({ name, email, password });
 
       if (!result.token || !result.data) {
         throw new Error("Invalid authentication response.");

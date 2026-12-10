@@ -12,18 +12,36 @@ async function request(endpoint, options = {}) {
     headers.Authorization = "Bearer " + token;
   }
 
-  const response = await fetch(API_URL + endpoint, { ...options, headers });
-  const contentType = response.headers.get("content-type") || "";
-  const data = contentType.includes("application/json") ? await response.json() : null;
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 15000);
 
-  if (!response.ok) {
-    throw new Error(data?.message || "Request failed with status " + response.status);
+  try {
+    const response = await fetch(API_URL + endpoint, {
+      ...options,
+      headers,
+      signal: controller.signal,
+    });
+    const contentType = response.headers.get("content-type") || "";
+    const data = contentType.includes("application/json") ? await response.json() : null;
+
+    if (!response.ok) {
+      throw new Error(data?.message || "Request failed with status " + response.status);
+    }
+
+    return data || { success: true };
+  } catch (error) {
+    if (error.name === "AbortError") {
+      throw new Error("The request timed out. Please try again.");
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeoutId);
   }
-
-  return data || { success: true };
 }
 
 export const api = {
+  login: (data) => request("/auth/login", { method: "POST", body: JSON.stringify(data) }),
+  register: (data) => request("/auth/register", { method: "POST", body: JSON.stringify(data) }),
   getDashboardSummary: () => request("/dashboard/summary"),
   getProducts: (params = {}) => {
     const query = new URLSearchParams(params).toString();
