@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Package } from "lucide-react";
 import { api } from "../services/api";
+import { LOW_STOCK_THRESHOLD } from "../constants/inventory";
 
 function LowStockAlerts() {
   const [lowStockData, setLowStockData] = useState([]);
@@ -11,7 +12,7 @@ function LowStockAlerts() {
     let active = true;
     api.getProducts({ stockStatus: "low", limit: 100 })
       .then((response) => {
-        if (active) setLowStockData((response.data || []).map((product) => ({ ...product, minimum: 10 })));
+        if (active) setLowStockData((response.data || []).map((product) => ({ ...product, minimum: LOW_STOCK_THRESHOLD })));
       })
       .catch((err) => { if (active) setError(err.message || "Unable to load low-stock alerts."); })
       .finally(() => { if (active) setLoading(false); });
