@@ -1,6 +1,13 @@
 
 const prisma = require("../config/prisma");
 
+const ALLOWED_TRANSITIONS = {
+  Pending: ["Ordered", "Cancelled"],
+  Ordered: ["Received", "Cancelled"],
+  Received: [],
+  Cancelled: [],
+};
+
 exports.getPurchases = async (req, res) => {
   const purchases = await prisma.purchase.findMany({
     include: { supplier: true, product: true },
@@ -84,8 +91,12 @@ exports.updatePurchaseStatus = async (req, res) => {
       throw Object.assign(new Error("Purchase not found"), { status: 404 });
     }
 
-    if (purchase.status === "Received" || purchase.status === "Cancelled") {
-      throw Object.assign(new Error("This purchase can no longer be changed"), { status: 400 });
+    if (purchase.status === status) return purchase;
+    if (!ALLOWED_TRANSITIONS[purchase.status]?.includes(status)) {
+      throw Object.assign(
+        new Error(`Cannot change purchase from ${purchase.status} to ${status}`),
+        { status: 409 }
+      );
     }
 
     if (status === "Received") {
