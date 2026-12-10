@@ -1,4 +1,5 @@
 
+const { randomUUID } = require("crypto");
 const prisma = require("../config/prisma");
 
 const ALLOWED_TRANSITIONS = {
@@ -40,7 +41,7 @@ exports.createPurchase = async (req, res) => {
 
     const purchase = await tx.purchase.create({
       data: {
-        purchaseCode: `PUR-${Date.now()}`,
+        purchaseCode: `PUR-${randomUUID().slice(0, 8).toUpperCase()}`,
         supplierId,
         productId,
         quantity: Number(quantity),
