@@ -1,4 +1,5 @@
 const prisma = require("../config/prisma");
+const { parsePagination } = require("../utils/pagination");
 
 function isNonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
@@ -30,10 +31,7 @@ function handleProductError(error, res) {
 }
 
 exports.getProducts = async (req, res) => {
-  const pageValue = Number.parseInt(req.query.page, 10);
-  const limitValue = Number.parseInt(req.query.limit, 10);
-  const page = Number.isSafeInteger(pageValue) && pageValue > 0 ? pageValue : 1;
-  const limit = Number.isSafeInteger(limitValue) && limitValue > 0 ? Math.min(limitValue, 100) : 100;
+  const { page, limit, skip } = parsePagination(req.query);
   const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
   const category = typeof req.query.category === "string" ? req.query.category.trim() : "";
   const stockStatus = typeof req.query.stockStatus === "string" ? req.query.stockStatus : "";
@@ -57,7 +55,7 @@ exports.getProducts = async (req, res) => {
     prisma.product.findMany({
       where,
       orderBy: { createdAt: "desc" },
-      skip: (page - 1) * limit,
+      skip,
       take: limit,
     }),
     prisma.product.count({ where }),
