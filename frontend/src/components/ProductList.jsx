@@ -43,6 +43,7 @@ function exportProductsToCsv(products) {
 
 function ProductList() {
   const [productList, setProductList] = useState([]);
+  const [availableCategories, setAvailableCategories] = useState([]);
   const [stockHistory, setStockHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -67,14 +68,18 @@ function ProductList() {
         : stockFilter === "Out of Stock"
           ? "out"
           : "";
-    const response = await api.getProducts({
-      page: currentPage,
-      limit: 25,
-      search,
-      category: category === "All" ? "" : category,
-      stockStatus,
-    });
+    const [response, categoryResponse] = await Promise.all([
+      api.getProducts({
+        page: currentPage,
+        limit: 25,
+        search,
+        category: category === "All" ? "" : category,
+        stockStatus,
+      }),
+      api.getProductCategories(),
+    ]);
     setProductList(getItems(response));
+    setAvailableCategories(Array.isArray(categoryResponse?.data) ? categoryResponse.data : []);
     setPagination(response.pagination || { page: currentPage, limit: 25, total: getItems(response).length, totalPages: 1 });
   }
 
@@ -112,10 +117,7 @@ function ProductList() {
     refreshData();
   }, [currentPage, search, category, stockFilter]);
 
-  const categories = [
-    "All",
-    ...new Set(productList.map((product) => product.category)),
-  ];
+  const categories = ["All", ...availableCategories];
 
   const filteredProducts = useMemo(() => {
     const result = productList.filter((product) => {
