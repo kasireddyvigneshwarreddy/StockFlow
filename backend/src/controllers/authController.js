@@ -31,10 +31,7 @@ exports.register = async (req, res) => {
     });
   }
 
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
-    return res.status(400).json({ success: false, message: "Provide a valid email address." });
-  }
-
+  // isValidEmail is the single source of truth for registration and login.
   if (password.length < 8 || password.length > 128) {
     return res.status(400).json({
       success: false,
