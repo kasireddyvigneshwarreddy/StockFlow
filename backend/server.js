@@ -34,7 +34,7 @@ app.get("/api/health", async (req, res) => {
     await prisma.$queryRaw`SELECT 1`;
     database = "connected";
   } catch {
-    // API can start even if PostgreSQL is not ready.
+    // Keep the health endpoint available while SQLite is unavailable.
   }
 
   res.json({
@@ -50,23 +50,6 @@ app.use("/api/suppliers", supplierRoutes);
 app.use("/api/purchases", purchaseRoutes);
 app.use("/api/sales", saleRoutes);
 app.use("/api/stock", stockRoutes);
-app.get("/api/health", async (req, res) => {
-  let database = "disconnected";
-
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    database = "connected";
-  } catch (error) {
-    console.log("Database connection failed:", error.message);
-  }
-
-  res.status(200).json({
-    success: true,
-    server: "running",
-    database,
-    timestamp: new Date().toISOString()
-  });
-});
 
 app.use((req, res) => {
   res.status(404).json({
