@@ -1,7 +1,6 @@
 
 const prisma = require("../config/prisma");
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const { isNonEmptyString, isValidEmail } = require("../utils/validators");
 
 function mapSupplierError(error, res) {
   if (error.code === "P2002") {
@@ -53,18 +52,18 @@ exports.createSupplier = async (req, res) => {
   }
 
   try {
-  const supplier = await prisma.supplier.create({
-    data: {
-      supplierCode: supplierCode.trim(),
-      name: name.trim(),
-      contact: contact.trim(),
-      email: email.trim().toLowerCase(),
-      phone: phone.trim(),
-      address: address.trim(),
-    },
-  });
+    const supplier = await prisma.supplier.create({
+      data: {
+        supplierCode: supplierCode.trim(),
+        name: name.trim(),
+        contact: contact.trim(),
+        email: email.trim().toLowerCase(),
+        phone: phone.trim(),
+        address: address.trim(),
+      },
+    });
 
-  return res.status(201).json({ success: true, data: supplier });
+    return res.status(201).json({ success: true, data: supplier });
   } catch (error) {
     return mapSupplierError(error, res);
   }
@@ -83,8 +82,11 @@ exports.updateSupplier = async (req, res) => {
     }
   }
 
-  if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
-    return res.status(400).json({ success: false, message: "Invalid email address" });
+  if (data.email) {
+    if (!isValidEmail(data.email)) {
+      return res.status(400).json({ success: false, message: "Invalid email address" });
+    }
+    data.email = data.email.toLowerCase();
   }
 
   if (Object.keys(data).length === 0) {
@@ -92,12 +94,6 @@ exports.updateSupplier = async (req, res) => {
   }
   if (data.status && !["Active", "Inactive"].includes(data.status)) {
     return res.status(400).json({ success: false, message: "Invalid supplier status" });
-  }
-  if (data.email) {
-    if (!EMAIL_PATTERN.test(data.email)) {
-      return res.status(400).json({ success: false, message: "Invalid email address" });
-    }
-    data.email = data.email.toLowerCase();
   }
 
   try {
