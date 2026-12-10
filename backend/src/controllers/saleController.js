@@ -1,4 +1,5 @@
 
+const { randomUUID } = require("crypto");
 const prisma = require("../config/prisma");
 
 exports.getSales = async (req, res) => {
@@ -58,7 +59,7 @@ exports.createSale = async (req, res) => {
 
     const sale = await tx.sale.create({
       data: {
-        saleCode: `SAL-${Date.now()}`,
+        saleCode: `SAL-${randomUUID().slice(0, 8).toUpperCase()}`,
         customerName: customerName.trim(),
         customerPhone,
         productId,
