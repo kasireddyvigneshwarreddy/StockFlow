@@ -28,7 +28,7 @@ exports.getSuppliers = async (req, res) => {
     return res.status(400).json({ success: false, message: error });
   }
 
-  const [suppliers, total, active, inactive] = await prisma.$transaction([
+  const [suppliers, total, allTotal, active, inactive] = await prisma.$transaction([
     prisma.supplier.findMany({
       where,
       orderBy: { createdAt: "desc" },
@@ -45,7 +45,7 @@ exports.getSuppliers = async (req, res) => {
     success: true,
     data: suppliers,
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
-    summary: { total: active + inactive, active, inactive },
+    summary: { total: allTotal, active, inactive },
   });
 };
 
