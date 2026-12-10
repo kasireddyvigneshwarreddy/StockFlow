@@ -1,6 +1,10 @@
 
 require("dotenv").config();
 
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || process.env.JWT_SECRET === "replace-with-a-long-random-secret") {
+  throw new Error("JWT_SECRET must be configured with a random value of at least 32 characters.");
+}
+
 const express = require("express");
 const cors = require("cors");
 const requestId = require("./src/middleware/requestId");
