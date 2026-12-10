@@ -1,5 +1,7 @@
+
 const prisma = require("../config/prisma");
 const { parsePagination } = require("../utils/pagination");
+const { buildProductWhere } = require("../utils/productFilters");
 
 function isNonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
@@ -32,23 +34,10 @@ function handleProductError(error, res) {
 
 exports.getProducts = async (req, res) => {
   const { page, limit, skip } = parsePagination(req.query);
-  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
-  const category = typeof req.query.category === "string" ? req.query.category.trim() : "";
-  const stockStatus = typeof req.query.stockStatus === "string" ? req.query.stockStatus : "";
-  const where = {};
+  const { where, error } = buildProductWhere(req.query);
 
-  if (search) {
-    where.OR = [
-      { name: { contains: search } },
-      { productCode: { contains: search } },
-    ];
-  }
-  if (category) where.category = category;
-  if (stockStatus === "available") where.stock = { gte: 10 };
-  if (stockStatus === "low") where.stock = { gt: 0, lt: 10 };
-  if (stockStatus === "out") where.stock = 0;
-  if (stockStatus && !["available", "low", "out"].includes(stockStatus)) {
-    return res.status(400).json({ success: false, message: "Invalid stockStatus filter" });
+  if (error) {
+    return res.status(400).json({ success: false, message: error });
   }
 
   const [products, total] = await prisma.$transaction([
