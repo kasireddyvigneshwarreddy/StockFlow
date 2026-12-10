@@ -12,6 +12,30 @@ import {
 import { api } from "../services/api";
 import PurchaseForm from "./PurchaseForm";
 
+function exportPurchasesToCsv(purchases) {
+  const columns = ["id", "supplierName", "productName", "quantity", "unitPrice", "totalAmount", "purchaseDate", "status"];
+  const escapeCsv = (value) => {
+    const text = String(value ?? "");
+    const safeText = typeof value === "string" && /^[\s\u0000-\u001f]*[=+\-@]/.test(text)
+      ? "'" + text
+      : text;
+    return '"' + safeText.replace(/"/g, '""') + '"';
+  };
+  const rows = [
+    columns.join(","),
+    ...purchases.map((purchase) => columns.map((column) => escapeCsv(purchase[column])).join(",")),
+  ];
+  const blob = new Blob([rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "stockflow-purchases.csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 function PurchaseList() {
   const [purchases, setPurchases] = useState([]);
   const [products, setProducts] = useState([]);
@@ -155,6 +179,9 @@ function PurchaseList() {
         >
           <Plus size={18} />
           Create Purchase
+        </button>
+        <button type="button" className="reset-product-filters" onClick={() => exportPurchasesToCsv(filteredPurchases)} disabled={filteredPurchases.length === 0}>
+          Export CSV
         </button>
       </div>
 
