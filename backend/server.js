@@ -17,11 +17,11 @@ const dashboardRoutes = require("./src/routes/dashboardRoutes");
 const app = express();
 app.use(requestId);
 
-app.use(cors({
-  origin: process.env.FRONTEND_URL
-    ? process.env.FRONTEND_URL.split(",")
-    : ["http://localhost:5173", "http://localhost:5174"],
-}));
+const allowedOrigins = process.env.FRONTEND_URL
+  ? process.env.FRONTEND_URL.split(",").map((origin) => origin.trim()).filter(Boolean)
+  : ["http://localhost:5173", "http://localhost:5174"];
+
+app.use(cors({ origin: allowedOrigins }));
 
 app.use(express.json());
 app.use("/api/auth", authRoutes);
