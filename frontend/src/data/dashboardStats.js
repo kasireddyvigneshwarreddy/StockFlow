@@ -4,6 +4,7 @@ import {
   Warehouse,
   ShoppingCart,
   AlertTriangle,
+  PackageX,
 } from "lucide-react";
 
 export const dashboardStats = [
@@ -38,5 +39,13 @@ export const dashboardStats = [
     change: "Needs attention",
     icon: AlertTriangle,
     color: "orange",
+  },
+  {
+    id: 5,
+    title: "Out of Stock Items",
+    value: "—",
+    change: "Needs restocking",
+    icon: PackageX,
+    color: "red",
   },
 ];
