@@ -1,6 +1,8 @@
 
 const prisma = require("../config/prisma");
 const { isNonEmptyString, isValidEmail } = require("../utils/validators");
+const { parsePagination } = require("../utils/pagination");
+const { buildSupplierWhere } = require("../utils/supplierFilters");
 
 function mapSupplierError(error, res) {
   if (error.code === "P2002") {
@@ -19,10 +21,32 @@ function mapSupplierError(error, res) {
 }
 
 exports.getSuppliers = async (req, res) => {
-  const suppliers = await prisma.supplier.findMany({
-    orderBy: { createdAt: "desc" },
+  const { page, limit, skip } = parsePagination(req.query);
+  const { where, error } = buildSupplierWhere(req.query);
+
+  if (error) {
+    return res.status(400).json({ success: false, message: error });
+  }
+
+  const [suppliers, total, active, inactive] = await prisma.$transaction([
+    prisma.supplier.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.supplier.count({ where }),
+    prisma.supplier.count(),
+    prisma.supplier.count({ where: { status: "Active" } }),
+    prisma.supplier.count({ where: { status: "Inactive" } }),
+  ]);
+
+  res.json({
+    success: true,
+    data: suppliers,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    summary: { total: active + inactive, active, inactive },
   });
-  res.json({ success: true, data: suppliers });
 };
 
 exports.getSupplier = async (req, res) => {
