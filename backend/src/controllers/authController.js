@@ -23,14 +23,20 @@ function safeUser(user) {
 exports.register = async (req, res) => {
   const { name, email, password } = req.body;
 
-  if (!name?.trim() || !email?.trim() || !password) {
+  if (typeof name !== "string" || !name.trim() || name.trim().length > 100 ||
+      typeof email !== "string" || !email.trim() ||
+      typeof password !== "string" || !password) {
     return res.status(400).json({
       success: false,
       message: "Name, email and password are required.",
     });
   }
 
-  if (password.length < 8) {
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email.trim())) {
+    return res.status(400).json({ success: false, message: "Provide a valid email address." });
+  }
+
+  if (password.length < 8 || password.length > 128) {
     return res.status(400).json({
       success: false,
       message: "Password must contain at least 8 characters.",
