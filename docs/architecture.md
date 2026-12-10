@@ -1,0 +1,5 @@
+# architecture
+
+StockFlow is split into a React/Vite browser client, an Express HTTP API and a Prisma persistence layer. The frontend page composition is under frontend/src/pages; reusable UI is under frontend/src/components; API calls belong under frontend/src/services. The backend entry point is backend/server.js. It configures Express middleware and mounts route modules. Each route maps an HTTP path to a controller method, normally wrapped by the async handler. Controllers validate request data and coordinate Prisma operations. Prisma Client is configured under backend/src/config and its schema and migrations live under backend/prisma.
+
+A typical request starts with a user action, passes through the frontend API service, reaches Express middleware and a route, then executes controller logic and Prisma queries. The response returns as JSON to the component. Important invariants include non-negative stock, transactional sale/stock movement writes, transactional purchase receipt/stock movement writes, and never exposing password hashes.
