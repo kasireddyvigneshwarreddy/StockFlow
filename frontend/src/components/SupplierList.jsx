@@ -43,7 +43,9 @@ function SupplierList() {
     const matchesSearch =
       supplier.name.toLowerCase().includes(searchValue) ||
       (supplier.supplierCode || supplier.id).toLowerCase().includes(searchValue) ||
-      supplier.contact.toLowerCase().includes(searchValue);
+      supplier.contact.toLowerCase().includes(searchValue) ||
+      supplier.email.toLowerCase().includes(searchValue) ||
+      supplier.phone.toLowerCase().includes(searchValue);
 
     const matchesStatus =
       statusFilter === "All" || supplier.status === statusFilter;
@@ -129,7 +131,7 @@ function SupplierList() {
           <Search size={18} />
           <input
             type="text"
-            placeholder="Search supplier, ID or contact..."
+            placeholder="Search supplier, ID, contact, email or phone..."
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
