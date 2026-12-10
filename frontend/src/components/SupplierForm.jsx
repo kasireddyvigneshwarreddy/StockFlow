@@ -51,7 +51,7 @@ function SupplierForm({ onAdd, onClose }) {
 
     onAdd({
       ...formData,
-      id: `SUP${Date.now()}`,
+      supplierCode: `SUP-${Date.now()}`,
       name: formData.name.trim(),
       contact: formData.contact.trim(),
       email: formData.email.trim(),
