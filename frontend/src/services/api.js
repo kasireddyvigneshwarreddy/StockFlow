@@ -1,33 +1,46 @@
-
-const API_URL = "http://localhost:5000/api";
+const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "");
 
 async function request(endpoint, options = {}) {
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
-  });
+  const token = localStorage.getItem("stockflow-token");
+  const headers = {
+    Accept: "application/json",
+    ...(options.body ? { "Content-Type": "application/json" } : {}),
+    ...options.headers,
+  };
 
-  const data = await response.json();
-
-  if (!response.ok) {
-    throw new Error(data.message || "API request failed");
+  if (token && !headers.Authorization && !headers.authorization) {
+    headers.Authorization = "Bearer " + token;
   }
 
-  return data;
+  const response = await fetch(API_URL + endpoint, { ...options, headers });
+  const contentType = response.headers.get("content-type") || "";
+  const data = contentType.includes("application/json") ? await response.json() : null;
+
+  if (!response.ok) {
+    throw new Error(data?.message || "Request failed with status " + response.status);
+  }
+
+  return data || { success: true };
 }
 
 export const api = {
-  getProducts: () => request("/products"),
-  createProduct: (data) =>
-    request("/products", { method: "POST", body: JSON.stringify(data) }),
-  updateProduct: (id, data) =>
-    request(`/products/${id}`, { method: "PUT", body: JSON.stringify(data) }),
-  deleteProduct: (id) =>
-    request(`/products/${id}`, { method: "DELETE" }),
+  getProducts: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return request("/products" + (query ? "?" + query : ""));
+  },
+  createProduct: (data) => request("/products", { method: "POST", body: JSON.stringify(data) }),
+  updateProduct: (id, data) => request("/products/" + encodeURIComponent(id), { method: "PUT", body: JSON.stringify(data) }),
+  deleteProduct: (id) => request("/products/" + encodeURIComponent(id), { method: "DELETE" }),
   getStockHistory: () => request("/stock/history"),
-  adjustStock: (data) =>
-    request("/stock/adjust", { method: "POST", body: JSON.stringify(data) }),
+  adjustStock: (data) => request("/stock/adjust", { method: "POST", body: JSON.stringify(data) }),
+  getSuppliers: () => request("/suppliers"),
+  createSupplier: (data) => request("/suppliers", { method: "POST", body: JSON.stringify(data) }),
+  updateSupplier: (id, data) => request("/suppliers/" + encodeURIComponent(id), { method: "PUT", body: JSON.stringify(data) }),
+  deleteSupplier: (id) => request("/suppliers/" + encodeURIComponent(id), { method: "DELETE" }),
+  getPurchases: () => request("/purchases"),
+  createPurchase: (data) => request("/purchases", { method: "POST", body: JSON.stringify(data) }),
+  updatePurchaseStatus: (id, status) => request("/purchases/" + encodeURIComponent(id) + "/status", { method: "PATCH", body: JSON.stringify({ status }) }),
+  getSales: () => request("/sales"),
+  createSale: (data) => request("/sales", { method: "POST", body: JSON.stringify(data) }),
+  updatePaymentStatus: (id, paymentStatus) => request("/sales/" + encodeURIComponent(id) + "/payment", { method: "PATCH", body: JSON.stringify({ paymentStatus }) }),
 };
