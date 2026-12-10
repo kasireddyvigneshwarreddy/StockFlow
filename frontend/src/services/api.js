@@ -60,7 +60,10 @@ export const api = {
   createSupplier: (data) => request("/suppliers", { method: "POST", body: JSON.stringify(data) }),
   updateSupplier: (id, data) => request("/suppliers/" + encodeURIComponent(id), { method: "PUT", body: JSON.stringify(data) }),
   deleteSupplier: (id) => request("/suppliers/" + encodeURIComponent(id), { method: "DELETE" }),
-  getPurchases: () => request("/purchases"),
+  getPurchases: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return request("/purchases" + (query ? "?" + query : ""));
+  },
   createPurchase: (data) => request("/purchases", { method: "POST", body: JSON.stringify(data) }),
   updatePurchaseStatus: (id, status) => request("/purchases/" + encodeURIComponent(id) + "/status", { method: "PATCH", body: JSON.stringify({ status }) }),
   getSales: (params = {}) => {
