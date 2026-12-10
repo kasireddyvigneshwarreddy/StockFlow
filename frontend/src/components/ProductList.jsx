@@ -23,6 +23,24 @@ function getItems(response) {
   return [];
 }
 
+function exportProductsToCsv(products) {
+  const columns = ["productCode", "name", "category", "price", "stock"];
+  const escapeCsv = (value) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const rows = [
+    columns.join(","),
+    ...products.map((product) => columns.map((key) => escapeCsv(product[key])).join(",")),
+  ];
+  const blob = new Blob([rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "stockflow-products.csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 function ProductList() {
   const [productList, setProductList] = useState([]);
   const [stockHistory, setStockHistory] = useState([]);
@@ -205,6 +223,14 @@ function ProductList() {
           onClick={() => setShowForm(true)}
         >
           <Plus size={16} /> Add Product
+        </button>
+        <button
+          type="button"
+          className="reset-product-filters"
+          onClick={() => exportProductsToCsv(filteredProducts)}
+          disabled={filteredProducts.length === 0}
+        >
+          Export CSV
         </button>
       </div>
 
