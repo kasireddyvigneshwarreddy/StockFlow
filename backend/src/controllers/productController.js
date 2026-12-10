@@ -19,6 +19,13 @@ function handleProductError(error, res) {
     });
   }
 
+  if (error.code === "P2003" || error.code === "P2014") {
+    return res.status(409).json({
+      success: false,
+      message: "This product is linked to transaction history and cannot be deleted. Deactivate it instead.",
+    });
+  }
+
   throw error;
 }
 
