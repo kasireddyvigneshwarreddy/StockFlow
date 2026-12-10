@@ -12,6 +12,7 @@ const purchaseRoutes = require("./src/routes/purchaseRoutes");
 const saleRoutes = require("./src/routes/saleRoutes");
 const stockRoutes = require("./src/routes/stockRoutes");
 const authRoutes = require("./src/routes/authRoutes");
+const dashboardRoutes = require("./src/routes/dashboardRoutes");
 
 const app = express();
 app.use(requestId);
@@ -24,6 +25,7 @@ app.use(cors({
 
 app.use(express.json());
 app.use("/api/auth", authRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 
 app.get("/", (req, res) => {
   res.json({ success: true, message: "Welcome to StockFlow API" });
