@@ -34,6 +34,7 @@ function SalesList() {
       setProducts(getItems(productResponse));
       setSales(getItems(salesResponse).map((sale) => ({
         ...sale,
+        databaseId: sale.id,
         id: sale.saleCode || sale.id,
         productName: sale.product?.name || "Product",
         saleDate: sale.saleDate
@@ -96,6 +97,16 @@ function SalesList() {
       setError(err.message || "Unable to create sale.");
     }
   };
+
+  async function handlePaymentStatusChange(sale, paymentStatus) {
+    try {
+      setError("");
+      await api.updatePaymentStatus(sale.databaseId, paymentStatus);
+      await loadData();
+    } catch (err) {
+      setError(err.message || "Unable to update payment status.");
+    }
+  }
 
   const formatCurrency = (amount) =>
     `₹${Number(amount).toLocaleString("en-IN", {
@@ -241,13 +252,16 @@ function SalesList() {
                     </td>
                     <td>{sale.saleDate}</td>
                     <td>
-                      <span
-                        className={`sales-status ${getStatusClass(
-                          sale.paymentStatus
-                        )}`}
+                      <select
+                        className={`sales-status ${getStatusClass(sale.paymentStatus)}`}
+                        aria-label={`Payment status for ${sale.id}`}
+                        value={sale.paymentStatus}
+                        onChange={(event) => handlePaymentStatusChange(sale, event.target.value)}
                       >
-                        {sale.paymentStatus}
-                      </span>
+                        <option value="Paid">Paid</option>
+                        <option value="Pending">Pending</option>
+                        <option value="Refunded">Refunded</option>
+                      </select>
                     </td>
                   </tr>
                 ))
