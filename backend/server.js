@@ -23,7 +23,7 @@ const allowedOrigins = process.env.FRONTEND_URL
 
 app.use(cors({ origin: allowedOrigins }));
 
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 app.use("/api/auth", authRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 
