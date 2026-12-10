@@ -1,10 +1,9 @@
 
 import { useMemo, useState } from "react";
 import { X, ShoppingCart } from "lucide-react";
-import { products as initialProducts } from "../data/products";
-import { suppliers as initialSuppliers } from "../data/suppliers";
 
-function PurchaseForm({ onAdd, onClose }) {
+
+function PurchaseForm({ onAdd, onClose, products = [], suppliers = [] }) {
   const [supplierId, setSupplierId] = useState("");
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState("1");
@@ -15,11 +14,11 @@ function PurchaseForm({ onAdd, onClose }) {
   const [status, setStatus] = useState("Pending");
   const [error, setError] = useState("");
 
-  const selectedProduct = initialProducts.find(
+  const selectedProduct = products.find(
     (product) => String(product.id) === String(productId)
   );
 
-  const selectedSupplier = initialSuppliers.find(
+  const selectedSupplier = suppliers.find(
     (supplier) => String(supplier.id) === String(supplierId)
   );
 
@@ -39,7 +38,7 @@ function PurchaseForm({ onAdd, onClose }) {
   const handleProductChange = (value) => {
     setProductId(value);
 
-    const product = initialProducts.find(
+    const product = products.find(
       (item) => String(item.id) === String(value)
     );
 
@@ -123,7 +122,7 @@ function PurchaseForm({ onAdd, onClose }) {
               required
             >
               <option value="">Select supplier</option>
-              {initialSuppliers
+              {suppliers
                 .filter((supplier) => supplier.status !== "Inactive")
                 .map((supplier) => (
                   <option key={supplier.id} value={supplier.id}>
@@ -142,7 +141,7 @@ function PurchaseForm({ onAdd, onClose }) {
               required
             >
               <option value="">Select product</option>
-              {initialProducts.map((product) => (
+              {products.map((product) => (
                 <option key={product.id} value={product.id}>
                   {getProductName(product)}
                 </option>
