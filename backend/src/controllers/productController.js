@@ -68,6 +68,16 @@ exports.getProducts = async (req, res) => {
   });
 };
 
+exports.getProductCategories = async (req, res) => {
+  const categories = await prisma.product.findMany({
+    distinct: ["category"],
+    select: { category: true },
+    orderBy: { category: "asc" },
+  });
+
+  res.json({ success: true, data: categories.map((item) => item.category) });
+};
+
 exports.getProduct = async (req, res) => {
   const product = await prisma.product.findUnique({
     where: { id: req.params.id },
