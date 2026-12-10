@@ -19,9 +19,10 @@ exports.createSale = async (req, res) => {
     paymentStatus = "Paid",
   } = req.body;
 
-  if (!customerName?.trim() || !/^\d{10}$/.test(customerPhone || "") ||
-      !productId ||
-      !Number.isInteger(Number(quantity)) || Number(quantity) <= 0 ||
+  if (typeof customerName !== "string" || !customerName.trim() ||
+      !/^\d{10}$/.test(customerPhone || "") ||
+      typeof productId !== "string" || !productId.trim() ||
+      !Number.isSafeInteger(quantity) || quantity <= 0 ||
       !Number.isFinite(Number(unitPrice)) || Number(unitPrice) <= 0 ||
       !["Paid", "Pending"].includes(paymentStatus)) {
     return res.status(400).json({ success: false, message: "Invalid sales details" });
@@ -38,10 +39,22 @@ exports.createSale = async (req, res) => {
       throw Object.assign(new Error("Insufficient stock"), { status: 400 });
     }
 
-    const updated = await tx.product.update({
-      where: { id: productId },
+    const stockUpdate = await tx.product.updateMany({
+      where: {
+        id: productId,
+        stock: { equals: product.stock, gte: Number(quantity) },
+      },
       data: { stock: { decrement: Number(quantity) } },
     });
+
+    if (stockUpdate.count !== 1) {
+      throw Object.assign(
+        new Error("Stock changed during this sale. Refresh and try again."),
+        { status: 409 }
+      );
+    }
+
+    const updated = await tx.product.findUnique({ where: { id: productId } });
 
     const sale = await tx.sale.create({
       data: {
@@ -49,9 +62,9 @@ exports.createSale = async (req, res) => {
         customerName: customerName.trim(),
         customerPhone,
         productId,
-        quantity: Number(quantity),
+        quantity,
         unitPrice: Number(unitPrice),
-        totalAmount: Number(quantity) * Number(unitPrice),
+        totalAmount: quantity * Number(unitPrice),
         paymentStatus,
       },
     });
@@ -60,7 +73,7 @@ exports.createSale = async (req, res) => {
       data: {
         productId,
         type: "OUT",
-        quantity: Number(quantity),
+        quantity,
         previousStock: product.stock,
         newStock: updated.stock,
         reason: `Sale ${sale.saleCode}`,
