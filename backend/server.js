@@ -61,11 +61,27 @@ app.use((req, res) => {
 });
 
 app.use((err, req, res, next) => {
-  console.error(err);
+  console.error("API request failed", {
+    requestId: req.requestId,
+    code: err.code,
+    message: err.message,
+  });
 
-  res.status(err.status || 500).json({
+  const prismaErrors = {
+    P2002: { status: 409, message: "A record with this unique value already exists" },
+    P2003: { status: 409, message: "This record is referenced by other records and cannot be removed" },
+    P2025: { status: 404, message: "The requested record was not found" },
+  };
+  const mapped = prismaErrors[err.code];
+  const status = err.status || mapped?.status || 500;
+  const message = err.status || mapped
+    ? (err.status ? err.message : mapped.message)
+    : "Internal server error";
+
+  res.status(status).json({
     success: false,
-    message: err.message || "Internal server error",
+    message,
+    requestId: req.requestId,
   });
 });
 
