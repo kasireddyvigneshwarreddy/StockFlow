@@ -23,10 +23,44 @@ function handleProductError(error, res) {
 }
 
 exports.getProducts = async (req, res) => {
-  const products = await prisma.product.findMany({
-    orderBy: { createdAt: "desc" },
+  const pageValue = Number.parseInt(req.query.page, 10);
+  const limitValue = Number.parseInt(req.query.limit, 10);
+  const page = Number.isSafeInteger(pageValue) && pageValue > 0 ? pageValue : 1;
+  const limit = Number.isSafeInteger(limitValue) && limitValue > 0 ? Math.min(limitValue, 100) : 100;
+  const search = typeof req.query.search === "string" ? req.query.search.trim() : "";
+  const category = typeof req.query.category === "string" ? req.query.category.trim() : "";
+  const stockStatus = typeof req.query.stockStatus === "string" ? req.query.stockStatus : "";
+  const where = {};
+
+  if (search) {
+    where.OR = [
+      { name: { contains: search } },
+      { productCode: { contains: search } },
+    ];
+  }
+  if (category) where.category = category;
+  if (stockStatus === "available") where.stock = { gte: 10 };
+  if (stockStatus === "low") where.stock = { gt: 0, lt: 10 };
+  if (stockStatus === "out") where.stock = 0;
+  if (stockStatus && !["available", "low", "out"].includes(stockStatus)) {
+    return res.status(400).json({ success: false, message: "Invalid stockStatus filter" });
+  }
+
+  const [products, total] = await prisma.$transaction([
+    prisma.product.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      skip: (page - 1) * limit,
+      take: limit,
+    }),
+    prisma.product.count({ where }),
+  ]);
+
+  res.json({
+    success: true,
+    data: products,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   });
-  res.json({ success: true, data: products });
 };
 
 exports.getProduct = async (req, res) => {
