@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Search,
   Plus,
@@ -10,21 +10,39 @@ import {
   Users,
 } from "lucide-react";
 
-import { suppliers } from "../data/suppliers";
+import { api } from "../services/api";
 import SupplierForm from "./SupplierForm";
 
 function SupplierList() {
-  const [supplierList, setSupplierList] = useState(suppliers);
+  const [supplierList, setSupplierList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [showForm, setShowForm] = useState(false);
+
+  async function loadSuppliers() {
+    setError("");
+    try {
+      const response = await api.getSuppliers();
+      setSupplierList(Array.isArray(response?.data) ? response.data : []);
+    } catch (err) {
+      setError(err.message || "Unable to load suppliers.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadSuppliers();
+  }, []);
 
   const filteredSuppliers = supplierList.filter((supplier) => {
     const searchValue = search.toLowerCase();
 
     const matchesSearch =
       supplier.name.toLowerCase().includes(searchValue) ||
-      supplier.id.toLowerCase().includes(searchValue) ||
+      (supplier.supplierCode || supplier.id).toLowerCase().includes(searchValue) ||
       supplier.contact.toLowerCase().includes(searchValue);
 
     const matchesStatus =
@@ -33,11 +51,17 @@ function SupplierList() {
     return matchesSearch && matchesStatus;
   });
 
-  function handleAddSupplier(newSupplier) {
-    setSupplierList((previous) => [newSupplier, ...previous]);
-    setShowForm(false);
-    setSearch("");
-    setStatusFilter("All");
+  async function handleAddSupplier(newSupplier) {
+    try {
+      setError("");
+      await api.createSupplier(newSupplier);
+      await loadSuppliers();
+      setShowForm(false);
+      setSearch("");
+      setStatusFilter("All");
+    } catch (err) {
+      setError(err.message || "Unable to create supplier.");
+    }
   }
 
   const activeCount = supplierList.filter(
@@ -61,6 +85,8 @@ function SupplierList() {
           Add Supplier
         </button>
       </div>
+
+      {error && <div className="product-form-error" role="alert">{error}</div>}
 
       <div className="supplier-stats">
         <div className="supplier-stat-card">
@@ -124,7 +150,9 @@ function SupplierList() {
             </thead>
 
             <tbody>
-              {filteredSuppliers.map((supplier) => (
+              {loading ? (
+                <tr><td colSpan="6" className="empty-products">Loading suppliers...</td></tr>
+              ) : filteredSuppliers.map((supplier) => (
                 <tr key={supplier.id}>
                   <td>
                     <div className="supplier-name-cell">
@@ -135,7 +163,7 @@ function SupplierList() {
                     </div>
                   </td>
 
-                  <td>{supplier.id}</td>
+                  <td>{supplier.supplierCode || supplier.id}</td>
 
                   <td>{supplier.contact}</td>
 
@@ -173,7 +201,7 @@ function SupplierList() {
                 </tr>
               ))}
 
-              {filteredSuppliers.length === 0 && (
+              {!loading && filteredSuppliers.length === 0 && (
                 <tr>
                   <td colSpan="6" className="empty-products">
                     No suppliers found.
