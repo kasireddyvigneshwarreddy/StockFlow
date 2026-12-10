@@ -41,14 +41,14 @@ exports.getSupplier = async (req, res) => {
 exports.createSupplier = async (req, res) => {
   const { supplierCode, name, contact, email, phone, address } = req.body;
 
-  if ([supplierCode, name, contact, email, phone, address].some((value) => typeof value !== "string" || !value.trim())) {
+  if ([supplierCode, name, contact, email, phone, address].some((value) => !isNonEmptyString(value))) {
     return res.status(400).json({
       success: false,
       message: "All supplier fields are required",
     });
   }
 
-  if (!EMAIL_PATTERN.test(email.trim())) {
+  if (!isValidEmail(email)) {
     return res.status(400).json({ success: false, message: "Invalid email address" });
   }
 
@@ -76,7 +76,10 @@ exports.updateSupplier = async (req, res) => {
 
   for (const field of allowed) {
     if (req.body[field] !== undefined) {
-      data[field] = String(req.body[field]).trim();
+      if (!isNonEmptyString(req.body[field])) {
+        return res.status(400).json({ success: false, message: field + " must be a non-empty string" });
+      }
+      data[field] = req.body[field].trim();
     }
   }
 
