@@ -94,10 +94,16 @@ exports.updatePaymentStatus = async (req, res) => {
     return res.status(400).json({ success: false, message: "Invalid payment status" });
   }
 
-  const sale = await prisma.sale.update({
-    where: { id: req.params.id },
-    data: { paymentStatus },
-  });
-
-  res.json({ success: true, data: sale });
+  try {
+    const sale = await prisma.sale.update({
+      where: { id: req.params.id },
+      data: { paymentStatus },
+    });
+    return res.json({ success: true, data: sale });
+  } catch (error) {
+    if (error.code === "P2025") {
+      return res.status(404).json({ success: false, message: "Sale not found" });
+    }
+    throw error;
+  }
 };
