@@ -3,7 +3,14 @@ import { ArrowDownCircle, ArrowUpCircle, History } from "lucide-react";
 
 function exportStockHistory(history) {
   const columns = ["productName", "type", "quantity", "previousStock", "newStock", "reason", "date"];
-  const escapeCsv = (value) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const escapeCsv = (value) => {
+    const text = String(value ?? "");
+    // Prevent spreadsheet formula execution from untrusted text cells.
+    const safeText = typeof value === "string" && /^[\s\u0000-\u001f]*[=+\-@]/.test(text)
+      ? "'" + text
+      : text;
+    return '"' + safeText.replace(/"/g, '""') + '"';
+  };
   const rows = [
     columns.join(","),
     ...history.map((item) => columns.map((column) => escapeCsv(item[column])).join(",")),
@@ -16,7 +23,8 @@ function exportStockHistory(history) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Let the browser start consuming the blob before releasing its object URL.
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 function StockHistory({ history }) {
@@ -54,9 +62,7 @@ function StockHistory({ history }) {
                   <td>{item.productName}</td>
                   <td>
                     <span
-                      className={`stock-movement ${
-                        item.type === "IN" ? "stock-in" : "stock-out"
-                      }`}
+                      className={`stock-movement ${item.type === "IN" ? "stock-in" : "stock-out"}`}
                     >
                       {item.type === "IN" ? (
                         <ArrowUpCircle size={14} />
