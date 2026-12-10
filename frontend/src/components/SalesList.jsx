@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Plus,
   Search,
@@ -20,16 +20,24 @@ function SalesList() {
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, limit: 25, total: 0, totalPages: 1 });
+  const [summary, setSummary] = useState({ total: 0, paidRevenue: 0, pendingPayments: 0, paidOrders: 0 });
 
   function getItems(response) {
     return Array.isArray(response?.data) ? response.data : [];
   }
 
-  async function loadData() {
+  async function loadData(overrides = {}) {
     setError("");
+    setLoading(true);
+    const page = overrides.page ?? currentPage;
+    const searchValue = overrides.search ?? search;
+    const paymentStatus = overrides.paymentStatus ?? (statusFilter === "All" ? "" : statusFilter);
+
     try {
       const [salesResponse, productResponse] = await Promise.all([
-        api.getSales(),
+        api.getSales({ page, limit: 25, search: searchValue, paymentStatus }),
         api.getProducts(),
       ]);
       setProducts(getItems(productResponse));
@@ -42,6 +50,8 @@ function SalesList() {
           ? new Date(sale.saleDate).toISOString().slice(0, 10)
           : "",
       })));
+      setPagination(salesResponse.pagination || { page, limit: 25, total: 0, totalPages: 1 });
+      setSummary(salesResponse.summary || { total: 0, paidRevenue: 0, pendingPayments: 0, paidOrders: 0 });
     } catch (err) {
       setError(err.message || "Unable to load sales records.");
     } finally {
@@ -51,35 +61,12 @@ function SalesList() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [currentPage, search, statusFilter]);
 
-  const filteredSales = useMemo(() => {
-    return sales.filter((sale) => {
-      const searchText = search.toLowerCase();
-
-      const matchesSearch =
-        sale.id.toLowerCase().includes(searchText) ||
-        sale.customerName.toLowerCase().includes(searchText) ||
-        sale.productName.toLowerCase().includes(searchText);
-
-      const matchesStatus =
-        statusFilter === "All" || sale.paymentStatus === statusFilter;
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [sales, search, statusFilter]);
-
-  const totalRevenue = sales
-    .filter((sale) => sale.paymentStatus === "Paid")
-    .reduce((sum, sale) => sum + sale.totalAmount, 0);
-
-  const pendingCount = sales.filter(
-    (sale) => sale.paymentStatus === "Pending"
-  ).length;
-
-  const paidCount = sales.filter(
-    (sale) => sale.paymentStatus === "Paid"
-  ).length;
+  const filteredSales = sales;
+  const totalRevenue = summary.paidRevenue;
+  const pendingCount = summary.pendingPayments;
+  const paidCount = summary.paidOrders;
 
   const handleAddSale = async (newSale) => {
     try {
@@ -92,8 +79,11 @@ function SalesList() {
         unitPrice: Number(newSale.unitPrice),
         paymentStatus: newSale.paymentStatus,
       });
-      await loadData();
       setShowForm(false);
+      setSearch("");
+      setStatusFilter("All");
+      setCurrentPage(1);
+      await loadData({ page: 1, search: "", paymentStatus: "" });
     } catch (err) {
       setError(err.message || "Unable to create sale.");
     }
@@ -157,7 +147,7 @@ function SalesList() {
           </span>
           <div>
             <p>Total Orders</p>
-            <h3>{sales.length}</h3>
+            <h3>{summary.total}</h3>
           </div>
         </div>
 
@@ -206,20 +196,28 @@ function SalesList() {
                 type="text"
                 placeholder="Search sale, customer or product..."
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => { setCurrentPage(1); setSearch(event.target.value); }}
               />
             </div>
 
             <select
               aria-label="Filter sales by payment status"
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) => { setCurrentPage(1); setStatusFilter(event.target.value); }}
             >
               <option value="All">All Payments</option>
               <option value="Paid">Paid</option>
               <option value="Pending">Pending</option>
               <option value="Refunded">Refunded</option>
             </select>
+          </div>
+        </div>
+
+        <div className="product-pagination">
+          <span>Page {pagination.page} of {Math.max(pagination.totalPages, 1)} · {pagination.total} matching sales</span>
+          <div>
+            <button type="button" className="reset-product-filters" disabled={currentPage <= 1 || loading} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}>Previous</button>
+            <button type="button" className="reset-product-filters" disabled={currentPage >= pagination.totalPages || loading} onClick={() => setCurrentPage((page) => page + 1)}>Next</button>
           </div>
         </div>
 
@@ -283,7 +281,7 @@ function SalesList() {
         </div>
 
         <div className="sales-table-footer">
-          Showing {filteredSales.length} of {sales.length} sales records
+          Showing {filteredSales.length} of {pagination.total} matching sales records
         </div>
       </div>
 
