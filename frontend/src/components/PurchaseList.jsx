@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Plus,
   Search,
@@ -22,16 +22,24 @@ function PurchaseList() {
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pagination, setPagination] = useState({ page: 1, limit: 25, total: 0, totalPages: 1 });
+  const [summary, setSummary] = useState({ total: 0, totalValue: 0, pendingOrders: 0, receivedOrders: 0 });
 
   function getItems(response) {
     return Array.isArray(response?.data) ? response.data : [];
   }
 
-  async function loadData() {
+  async function loadData(overrides = {}) {
     setError("");
+    setLoading(true);
+    const page = overrides.page ?? currentPage;
+    const searchValue = overrides.search ?? search;
+    const status = overrides.status ?? (statusFilter === "All" ? "" : statusFilter);
+
     try {
       const [purchaseResponse, productResponse, supplierResponse] = await Promise.all([
-        api.getPurchases(),
+        api.getPurchases({ page, limit: 25, search: searchValue, status }),
         api.getProducts(),
         api.getSuppliers(),
       ]);
@@ -47,6 +55,8 @@ function PurchaseList() {
           ? new Date(purchase.purchaseDate).toISOString().slice(0, 10)
           : "",
       })));
+      setPagination(purchaseResponse.pagination || { page, limit: 25, total: 0, totalPages: 1 });
+      setSummary(purchaseResponse.summary || { total: 0, totalValue: 0, pendingOrders: 0, receivedOrders: 0 });
     } catch (err) {
       setError(err.message || "Unable to load purchase records.");
     } finally {
@@ -56,37 +66,12 @@ function PurchaseList() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [currentPage, search, statusFilter]);
 
-  const filteredPurchases = useMemo(() => {
-    return purchases.filter((purchase) => {
-      const searchText = search.toLowerCase();
-
-      const matchesSearch =
-        purchase.id.toLowerCase().includes(searchText) ||
-        purchase.supplierName.toLowerCase().includes(searchText) ||
-        purchase.productName.toLowerCase().includes(searchText);
-
-      const matchesStatus =
-        statusFilter === "All" || purchase.status === statusFilter;
-
-      return matchesSearch && matchesStatus;
-    });
-  }, [purchases, search, statusFilter]);
-
-  const totalValue = purchases.reduce(
-    (sum, purchase) => sum + purchase.totalAmount,
-    0
-  );
-
-  const pendingCount = purchases.filter(
-    (purchase) =>
-      purchase.status === "Pending" || purchase.status === "Ordered"
-  ).length;
-
-  const receivedCount = purchases.filter(
-    (purchase) => purchase.status === "Received"
-  ).length;
+  const filteredPurchases = purchases;
+  const totalValue = summary.totalValue;
+  const pendingCount = summary.pendingOrders;
+  const receivedCount = summary.receivedOrders;
 
   const handleAddPurchase = async (newPurchase) => {
     try {
@@ -98,8 +83,11 @@ function PurchaseList() {
         unitPrice: Number(newPurchase.unitPrice),
         status: newPurchase.status,
       });
-      await loadData();
       setShowForm(false);
+      setSearch("");
+      setStatusFilter("All");
+      setCurrentPage(1);
+      await loadData({ page: 1, search: "", status: "" });
     } catch (err) {
       setError(err.message || "Unable to create purchase.");
     }
@@ -171,7 +159,7 @@ function PurchaseList() {
           </span>
           <div>
             <p>Total Orders</p>
-            <h3>{purchases.length}</h3>
+            <h3>{summary.total}</h3>
           </div>
         </div>
 
@@ -220,14 +208,14 @@ function PurchaseList() {
                 type="text"
                 placeholder="Search purchase, supplier or product..."
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onChange={(event) => { setCurrentPage(1); setSearch(event.target.value); }}
               />
             </div>
 
             <select
               aria-label="Filter purchases by status"
               value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
+              onChange={(event) => { setCurrentPage(1); setStatusFilter(event.target.value); }}
             >
               <option value="All">All Status</option>
               <option value="Pending">Pending</option>
@@ -235,6 +223,14 @@ function PurchaseList() {
               <option value="Received">Received</option>
               <option value="Cancelled">Cancelled</option>
             </select>
+          </div>
+        </div>
+
+        <div className="product-pagination">
+          <span>Page {pagination.page} of {Math.max(pagination.totalPages, 1)} · {pagination.total} matching purchases</span>
+          <div>
+            <button type="button" className="reset-product-filters" disabled={currentPage <= 1 || loading} onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}>Previous</button>
+            <button type="button" className="reset-product-filters" disabled={currentPage >= pagination.totalPages || loading} onClick={() => setCurrentPage((page) => page + 1)}>Next</button>
           </div>
         </div>
 
