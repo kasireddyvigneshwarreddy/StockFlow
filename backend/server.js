@@ -3,6 +3,7 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const requestId = require("./src/middleware/requestId");
 const prisma = require("./src/config/prisma");
 
 const productRoutes = require("./src/routes/productRoutes");
@@ -13,6 +14,7 @@ const stockRoutes = require("./src/routes/stockRoutes");
 const authRoutes = require("./src/routes/authRoutes");
 
 const app = express();
+app.use(requestId);
 
 app.use(cors({
   origin: process.env.FRONTEND_URL
