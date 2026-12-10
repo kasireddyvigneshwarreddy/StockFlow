@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { api } from "../services/api";
+import { downloadCsv } from "../utils/csv";
 import { LOW_STOCK_THRESHOLD } from "../constants/inventory";
 import AddProductForm from "./AddProductForm";
 import StockAdjustment from "./StockAdjustment";
@@ -22,24 +23,6 @@ function getItems(response) {
   if (Array.isArray(response?.data?.data)) return response.data.data;
   if (Array.isArray(response?.products)) return response.products;
   return [];
-}
-
-function exportProductsToCsv(products) {
-  const columns = ["productCode", "name", "category", "price", "stock"];
-  const escapeCsv = (value) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
-  const rows = [
-    columns.join(","),
-    ...products.map((product) => columns.map((key) => escapeCsv(product[key])).join(",")),
-  ];
-  const blob = new Blob([rows.join("\r\n")], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "stockflow-products.csv";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
 }
 
 function ProductList() {
@@ -247,7 +230,7 @@ function ProductList() {
         <button
           type="button"
           className="reset-product-filters"
-          onClick={() => exportProductsToCsv(filteredProducts)}
+          onClick={() => downloadCsv("stockflow-products.csv", ["productCode", "name", "category", "price", "stock"], filteredProducts)}
           disabled={filteredProducts.length === 0}
         >
           Export CSV
