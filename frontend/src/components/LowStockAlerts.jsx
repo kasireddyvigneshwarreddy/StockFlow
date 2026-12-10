@@ -1,7 +1,23 @@
+import { useEffect, useState } from "react";
 import { AlertTriangle, Package } from "lucide-react";
-import { lowStockData } from "../data/lowStockData";
+import { api } from "../services/api";
 
 function LowStockAlerts() {
+  const [lowStockData, setLowStockData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    api.getProducts({ stockStatus: "low", limit: 100 })
+      .then((response) => {
+        if (active) setLowStockData((response.data || []).map((product) => ({ ...product, minimum: 10 })));
+      })
+      .catch((err) => { if (active) setError(err.message || "Unable to load low-stock alerts."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
   return (
     <div className="panel low-stock-panel">
       <div className="panel-header">
@@ -15,8 +31,10 @@ function LowStockAlerts() {
         </span>
       </div>
 
+      {error && <p className="product-form-error" role="alert">{error}</p>}
+
       <div className="low-stock-list">
-        {lowStockData.map((product) => (
+        {loading ? <p>Loading stock alerts...</p> : lowStockData.length === 0 ? <p>No low-stock products right now.</p> : lowStockData.map((product) => (
           <div className="low-stock-item" key={product.id}>
             <div className="low-stock-product">
               <div className="low-stock-icon">
