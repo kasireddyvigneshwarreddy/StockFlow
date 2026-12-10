@@ -30,6 +30,7 @@ function Dashboard() {
       "Stock Value": "₹" + Number(summary.inventoryValue || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }),
       "Total Sales": "₹" + Number(summary.paidRevenue || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }),
       "Low Stock Items": Number(summary.lowStockCount || 0).toLocaleString("en-IN"),
+      "Out of Stock Items": Number(summary.outOfStockCount || 0).toLocaleString("en-IN"),
     };
     return { ...stat, value: values[stat.title] ?? stat.value, change: "" };
   }) : dashboardStats.map((stat) => ({ ...stat, value: "—", change: "Loading" }));
