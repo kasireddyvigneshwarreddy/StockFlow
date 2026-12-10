@@ -14,7 +14,13 @@ import PurchaseForm from "./PurchaseForm";
 
 function exportPurchasesToCsv(purchases) {
   const columns = ["id", "supplierName", "productName", "quantity", "unitPrice", "totalAmount", "purchaseDate", "status"];
-  const escapeCsv = (value) => '"' + String(value ?? "").replace(/"/g, '""') + '"';
+  const escapeCsv = (value) => {
+    const text = String(value ?? "");
+    const safeText = typeof value === "string" && /^[\s\u0000-\u001f]*[=+\-@]/.test(text)
+      ? "'" + text
+      : text;
+    return '"' + safeText.replace(/"/g, '""') + '"';
+  };
   const rows = [
     columns.join(","),
     ...purchases.map((purchase) => columns.map((column) => escapeCsv(purchase[column])).join(",")),
@@ -27,7 +33,7 @@ function exportPurchasesToCsv(purchases) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 function PurchaseList() {
