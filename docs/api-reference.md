@@ -1,0 +1,5 @@
+# api reference
+
+The API is mounted under /api. Authentication: POST /auth/register accepts name, email and password; POST /auth/login returns a JWT and safe user profile; GET /auth/me returns the current user with an Authorization: Bearer token. Products: GET /products lists products; GET /products/:id reads one; POST /products creates; PUT /products/:id updates; DELETE /products/:id removes. Suppliers support GET /suppliers, GET /suppliers/:id, POST, PUT and DELETE. Purchases support GET /purchases, POST /purchases and PATCH /purchases/:id/status. Sales support GET /sales, POST /sales and PATCH /sales/:id/payment. Stock supports GET /stock/history and POST /stock/adjust with productId, type (IN/OUT), quantity and reason.
+
+Successful responses use success:true and data. Validation errors use 400, unauthenticated requests use 401, missing records use 404, and duplicate/conflicting operations should use 409. Consult route and controller files for exact accepted fields and current implementation.
