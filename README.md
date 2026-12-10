@@ -34,7 +34,7 @@ StockFlow provides a centralized platform for monitoring inventory operations, t
 - REST APIs
 
 ### Database
-- PostgreSQL
+- SQLite
 - Prisma ORM
 
 ### Tools
@@ -66,13 +66,28 @@ git clone https://github.com/kasireddyvigneshwarreddy/StockFlow.git
 cd StockFlow/frontend
 ```
 
-### 3. Install dependencies
+### 3. Set up the backend
+
+In a second terminal:
+
+```bash
+cd StockFlow/backend
+npm install
+copy .env.example .env
+npx prisma generate
+npx prisma migrate dev
+npm run dev
+```
+
+Set DATABASE_URL=file:./dev.db and a strong JWT_SECRET in backend/.env.
+
+### 4. Install frontend dependencies
 
 ```bash
 npm install
 ```
 
-### 4. Start development server
+### 5. Start development server
 
 ```bash
 npm run dev
