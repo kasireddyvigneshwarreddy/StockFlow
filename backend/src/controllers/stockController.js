@@ -1,4 +1,3 @@
-
 const prisma = require("../config/prisma");
 
 exports.getStockHistory = async (req, res) => {
@@ -13,14 +12,18 @@ exports.getStockHistory = async (req, res) => {
 exports.adjustStock = async (req, res) => {
   const { productId, type, quantity, reason } = req.body;
 
-  if (!productId ||
-      !["IN", "OUT"].includes(type) ||
-      !Number.isInteger(Number(quantity)) ||
-      Number(quantity) <= 0 ||
-      !reason?.trim()) {
+  if (
+    typeof productId !== "string" ||
+    !productId.trim() ||
+    !["IN", "OUT"].includes(type) ||
+    !Number.isSafeInteger(quantity) ||
+    quantity <= 0 ||
+    typeof reason !== "string" ||
+    !reason.trim()
+  ) {
     return res.status(400).json({
       success: false,
-      message: "Provide a product, valid movement type, quantity and reason",
+      message: "Provide a product, valid movement type, positive integer quantity and reason",
     });
   }
 
@@ -33,24 +36,37 @@ exports.adjustStock = async (req, res) => {
       throw Object.assign(new Error("Product not found"), { status: 404 });
     }
 
-    if (type === "OUT" && product.stock < Number(quantity)) {
+    if (type === "OUT" && product.stock < quantity) {
       throw Object.assign(new Error("Insufficient stock"), { status: 400 });
     }
 
-    const updated = await tx.product.update({
-      where: { id: productId },
+    // Compare the stock value read above so concurrent adjustments cannot
+    // overwrite one another or drive inventory below zero.
+    const update = await tx.product.updateMany({
+      where: {
+        id: productId,
+        stock: product.stock,
+        ...(type === "OUT" ? { stock: { equals: product.stock, gte: quantity } } : {}),
+      },
       data: {
-        stock: {
-          [type === "IN" ? "increment" : "decrement"]: Number(quantity),
-        },
+        stock: type === "IN" ? { increment: quantity } : { decrement: quantity },
       },
     });
+
+    if (update.count !== 1) {
+      throw Object.assign(
+        new Error("Stock changed during this request. Refresh and try again."),
+        { status: 409 }
+      );
+    }
+
+    const updated = await tx.product.findUnique({ where: { id: productId } });
 
     const movement = await tx.stockMovement.create({
       data: {
         productId,
         type,
-        quantity: Number(quantity),
+        quantity,
         previousStock: product.stock,
         newStock: updated.stock,
         reason: reason.trim(),
