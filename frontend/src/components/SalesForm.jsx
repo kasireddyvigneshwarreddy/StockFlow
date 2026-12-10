@@ -1,9 +1,9 @@
 
 import { useMemo, useState } from "react";
 import { X, ShoppingBag } from "lucide-react";
-import { products } from "../data/products";
 
-function SalesForm({ onAdd, onClose }) {
+
+function SalesForm({ onAdd, onClose, products = [] }) {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [productId, setProductId] = useState("");
@@ -16,7 +16,7 @@ function SalesForm({ onAdd, onClose }) {
   const [error, setError] = useState("");
 
   const selectedProduct = products.find(
-    (product) => product.id === productId
+    (product) => String(product.id) === String(productId)
   );
 
   const totalAmount = useMemo(
@@ -27,7 +27,7 @@ function SalesForm({ onAdd, onClose }) {
   const handleProductChange = (value) => {
     setProductId(value);
 
-    const product = products.find((item) => item.id === value);
+    const product = products.find((item) => String(item.id) === String(value));
     setUnitPrice(product ? String(product.price) : "");
   };
 
@@ -210,7 +210,6 @@ function SalesForm({ onAdd, onClose }) {
               >
                 <option value="Paid">Paid</option>
                 <option value="Pending">Pending</option>
-                <option value="Refunded">Refunded</option>
               </select>
             </div>
           </div>

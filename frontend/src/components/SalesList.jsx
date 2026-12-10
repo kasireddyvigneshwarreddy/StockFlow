@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Plus,
   Search,
@@ -8,14 +8,48 @@ import {
   Clock,
   CheckCircle,
 } from "lucide-react";
-import { initialSales } from "../data/sales";
+import { api } from "../services/api";
 import SalesForm from "./SalesForm";
 
 function SalesList() {
-  const [sales, setSales] = useState(initialSales);
+  const [sales, setSales] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+
+  function getItems(response) {
+    return Array.isArray(response?.data) ? response.data : [];
+  }
+
+  async function loadData() {
+    setError("");
+    try {
+      const [salesResponse, productResponse] = await Promise.all([
+        api.getSales(),
+        api.getProducts(),
+      ]);
+      setProducts(getItems(productResponse));
+      setSales(getItems(salesResponse).map((sale) => ({
+        ...sale,
+        id: sale.saleCode || sale.id,
+        productName: sale.product?.name || "Product",
+        saleDate: sale.saleDate
+          ? new Date(sale.saleDate).toISOString().slice(0, 10)
+          : "",
+      })));
+    } catch (err) {
+      setError(err.message || "Unable to load sales records.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadData();
+  }, []);
 
   const filteredSales = useMemo(() => {
     return sales.filter((sale) => {
@@ -45,9 +79,22 @@ function SalesList() {
     (sale) => sale.paymentStatus === "Paid"
   ).length;
 
-  const handleAddSale = (newSale) => {
-    setSales((previous) => [newSale, ...previous]);
-    setShowForm(false);
+  const handleAddSale = async (newSale) => {
+    try {
+      setError("");
+      await api.createSale({
+        customerName: newSale.customerName,
+        customerPhone: newSale.customerPhone,
+        productId: newSale.productId,
+        quantity: Number(newSale.quantity),
+        unitPrice: Number(newSale.unitPrice),
+        paymentStatus: newSale.paymentStatus,
+      });
+      await loadData();
+      setShowForm(false);
+    } catch (err) {
+      setError(err.message || "Unable to create sale.");
+    }
   };
 
   const formatCurrency = (amount) =>
@@ -85,6 +132,8 @@ function SalesList() {
           Create Sale
         </button>
       </div>
+
+      {error && <div className="product-form-error" role="alert">{error}</div>}
 
       <div className="sales-stats">
         <div className="sales-stat-card">
@@ -176,7 +225,9 @@ function SalesList() {
             </thead>
 
             <tbody>
-              {filteredSales.length > 0 ? (
+              {loading ? (
+                <tr><td colSpan="9" className="sales-empty-state">Loading sales...</td></tr>
+              ) : filteredSales.length > 0 ? (
                 filteredSales.map((sale) => (
                   <tr key={sale.id}>
                     <td className="sales-id-cell">{sale.id}</td>
@@ -220,6 +271,7 @@ function SalesList() {
 
       {showForm && (
         <SalesForm
+          products={products}
           onAdd={handleAddSale}
           onClose={() => setShowForm(false)}
         />
