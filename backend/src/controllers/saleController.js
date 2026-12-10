@@ -1,14 +1,47 @@
 
 const { randomUUID } = require("crypto");
 const prisma = require("../config/prisma");
-const { isPaymentStatus, isInitialPaymentStatus } = require("../utils/paymentStatus");
+const { isPaymentStatus, isInitialPaymentStatus, PAYMENT_STATUSES } = require("../utils/paymentStatus");
+const { parsePagination } = require("../utils/pagination");
+const { buildSaleWhere } = require("../utils/saleFilters");
 
 exports.getSales = async (req, res) => {
-  const sales = await prisma.sale.findMany({
-    include: { product: true },
-    orderBy: { createdAt: "desc" },
+  const { page, limit, skip } = parsePagination(req.query);
+  const { where, error } = buildSaleWhere(req.query);
+
+  if (error) {
+    return res.status(400).json({ success: false, message: error });
+  }
+
+  const [sales, total, allTotal, paidRevenue, pendingPayments, paidOrders] = await prisma.$transaction([
+    prisma.sale.findMany({
+      where,
+      include: { product: true },
+      orderBy: { createdAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.sale.count({ where }),
+    prisma.sale.count(),
+    prisma.sale.aggregate({
+      where: { paymentStatus: "Paid" },
+      _sum: { totalAmount: true },
+    }),
+    prisma.sale.count({ where: { paymentStatus: "Pending" } }),
+    prisma.sale.count({ where: { paymentStatus: "Paid" } }),
+  ]);
+
+  res.json({
+    success: true,
+    data: sales,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+    summary: {
+      total: allTotal,
+      paidRevenue: paidRevenue._sum.totalAmount || 0,
+      pendingPayments,
+      paidOrders,
+    },
   });
-  res.json({ success: true, data: sales });
 };
 
 exports.createSale = async (req, res) => {
