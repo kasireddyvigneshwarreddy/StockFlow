@@ -2,7 +2,7 @@
 import { ArrowDownCircle, ArrowUpCircle, History } from "lucide-react";
 import { downloadCsv } from "../utils/csv";
 
-function StockHistory({ history }) {
+function StockHistory({ history, pagination, loading, onPageChange }) {
   return (
     <div className="panel stock-history-panel">
       <div className="panel-header">
@@ -13,6 +13,14 @@ function StockHistory({ history }) {
         <div className="stock-history-actions">
           <button type="button" className="reset-product-filters" onClick={() => downloadCsv("stockflow-stock-history.csv", ["productName", "type", "quantity", "previousStock", "newStock", "reason", "date"], history)} disabled={history.length === 0}>Export CSV</button>
           <History size={20} />
+        </div>
+      </div>
+
+      <div className="product-pagination">
+        <span>Page {pagination.page} of {Math.max(pagination.totalPages, 1)} · {pagination.total} stock movements</span>
+        <div>
+          <button type="button" className="reset-product-filters" disabled={pagination.page <= 1 || loading} onClick={() => onPageChange((page) => Math.max(1, page - 1))}>Previous</button>
+          <button type="button" className="reset-product-filters" disabled={pagination.page >= pagination.totalPages || loading} onClick={() => onPageChange((page) => page + 1)}>Next</button>
         </div>
       </div>
 
@@ -31,7 +39,9 @@ function StockHistory({ history }) {
           </thead>
 
           <tbody>
-            {history.length > 0 ? (
+            {loading ? (
+              <tr><td colSpan="7" className="empty-products">Loading stock history...</td></tr>
+            ) : history.length > 0 ? (
               history.map((item) => (
                 <tr key={item.id}>
                   <td>{item.productName}</td>
