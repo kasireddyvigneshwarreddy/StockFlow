@@ -10,6 +10,12 @@ function mapSupplierError(error, res) {
   if (error.code === "P2025") {
     return res.status(404).json({ success: false, message: "Supplier not found" });
   }
+  if (error.code === "P2003" || error.code === "P2014") {
+    return res.status(409).json({
+      success: false,
+      message: "This supplier is linked to purchase history. Mark it Inactive instead.",
+    });
+  }
   throw error;
 }
 
