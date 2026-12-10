@@ -63,7 +63,10 @@ export const api = {
   getPurchases: () => request("/purchases"),
   createPurchase: (data) => request("/purchases", { method: "POST", body: JSON.stringify(data) }),
   updatePurchaseStatus: (id, status) => request("/purchases/" + encodeURIComponent(id) + "/status", { method: "PATCH", body: JSON.stringify({ status }) }),
-  getSales: () => request("/sales"),
+  getSales: (params = {}) => {
+    const query = new URLSearchParams(params).toString();
+    return request("/sales" + (query ? "?" + query : ""));
+  },
   createSale: (data) => request("/sales", { method: "POST", body: JSON.stringify(data) }),
   updatePaymentStatus: (id, paymentStatus) => request("/sales/" + encodeURIComponent(id) + "/payment", { method: "PATCH", body: JSON.stringify({ paymentStatus }) }),
 };
