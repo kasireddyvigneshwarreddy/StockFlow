@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { api } from "../services/api";
+import { LOW_STOCK_THRESHOLD } from "../constants/inventory";
 import AddProductForm from "./AddProductForm";
 import StockAdjustment from "./StockAdjustment";
 import StockHistory from "./StockHistory";
@@ -131,10 +132,10 @@ function ProductList() {
 
       const matchesStock =
         stockFilter === "All" ||
-        (stockFilter === "Available" && product.stock >= 10) ||
+        (stockFilter === "Available" && product.stock >= LOW_STOCK_THRESHOLD) ||
         (stockFilter === "Low Stock" &&
           product.stock > 0 &&
-          product.stock < 10) ||
+          product.stock < LOW_STOCK_THRESHOLD) ||
         (stockFilter === "Out of Stock" && product.stock === 0);
 
       return matchesSearch && matchesCategory && matchesStock;
@@ -364,14 +365,14 @@ function ProductList() {
                         className={`transaction-status ${
                           product.stock === 0
                             ? "cancelled"
-                            : product.stock < 10
+                            : product.stock < LOW_STOCK_THRESHOLD
                               ? "pending"
                               : "completed"
                         }`}
                       >
                         {product.stock === 0
                           ? "Out of Stock"
-                          : product.stock < 10
+                          : product.stock < LOW_STOCK_THRESHOLD
                             ? "Low Stock"
                             : "Available"}
                       </span>
