@@ -2,6 +2,7 @@
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const prisma = require("../config/prisma");
+const { isNonEmptyString, isValidEmail } = require("../utils/validators");
 
 function createToken(user) {
   return jwt.sign(
@@ -23,9 +24,7 @@ function safeUser(user) {
 exports.register = async (req, res) => {
   const { name, email, password } = req.body;
 
-  if (typeof name !== "string" || !name.trim() || name.trim().length > 100 ||
-      typeof email !== "string" || !email.trim() ||
-      typeof password !== "string" || !password) {
+  if (!isNonEmptyString(name, 100) || !isValidEmail(email) || !isNonEmptyString(password, 128)) {
     return res.status(400).json({
       success: false,
       message: "Name, email and password are required.",
@@ -79,7 +78,7 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   const { email, password } = req.body;
 
-  if (!email?.trim() || !password) {
+  if (!isValidEmail(email) || typeof password !== "string" || !password) {
     return res.status(400).json({
       success: false,
       message: "Email and password are required.",
