@@ -43,6 +43,7 @@ export const api = {
   login: (data) => request("/auth/login", { method: "POST", body: JSON.stringify(data) }),
   register: (data) => request("/auth/register", { method: "POST", body: JSON.stringify(data) }),
   getDashboardSummary: () => request("/dashboard/summary"),
+  getProductCategories: () => request("/products/categories"),
   getProducts: (params = {}) => {
     const query = new URLSearchParams(params).toString();
     return request("/products" + (query ? "?" + query : ""));
