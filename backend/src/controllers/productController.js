@@ -2,6 +2,7 @@
 const prisma = require("../config/prisma");
 const { parsePagination } = require("../utils/pagination");
 const { buildProductWhere } = require("../utils/productFilters");
+const { parseDatabaseInteger, parsePositiveAmount } = require("../utils/numericValidation");
 
 function isNonEmptyString(value) {
   return typeof value === "string" && value.trim().length > 0;
@@ -82,14 +83,15 @@ exports.getProduct = async (req, res) => {
 exports.createProduct = async (req, res) => {
   const { productCode, name, category, price, stock = 0 } = req.body;
 
+  const priceValue = parsePositiveAmount(price);
+  const stockValue = parseDatabaseInteger(stock, { min: 0 });
+
   if (
     !isNonEmptyString(productCode) ||
     !isNonEmptyString(name) ||
     !isNonEmptyString(category) ||
-    !Number.isFinite(Number(price)) ||
-    Number(price) <= 0 ||
-    !Number.isInteger(Number(stock)) ||
-    Number(stock) < 0
+    priceValue === null ||
+    stockValue === null
   ) {
     return res.status(400).json({
       success: false,
@@ -103,8 +105,8 @@ exports.createProduct = async (req, res) => {
         productCode: productCode.trim(),
         name: name.trim(),
         category: category.trim(),
-        price: Number(price),
-        stock: Number(stock),
+        price: priceValue,
+        stock: stockValue,
       },
     });
 
@@ -140,17 +142,19 @@ exports.updateProduct = async (req, res) => {
   }
 
   if (price !== undefined) {
-    if (!Number.isFinite(Number(price)) || Number(price) <= 0) {
+    const priceValue = parsePositiveAmount(price);
+    if (priceValue === null) {
       return res.status(400).json({ success: false, message: "Invalid price" });
     }
-    data.price = Number(price);
+    data.price = priceValue;
   }
 
   if (stock !== undefined) {
-    if (!Number.isInteger(Number(stock)) || Number(stock) < 0) {
+    const stockValue = parseDatabaseInteger(stock, { min: 0 });
+    if (stockValue === null) {
       return res.status(400).json({ success: false, message: "Invalid stock" });
     }
-    data.stock = Number(stock);
+    data.stock = stockValue;
   }
 
   if (Object.keys(data).length === 0) {
