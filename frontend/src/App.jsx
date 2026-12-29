@@ -17,6 +17,7 @@ function App() {
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
 
     async function verifySession() {
       if (!token) {
@@ -29,6 +30,7 @@ function App() {
           headers: {
             Authorization: `Bearer ${token}`,
           },
+          signal: controller.signal,
         });
 
         const result = await response.json();
@@ -52,6 +54,7 @@ function App() {
 
     return () => {
       active = false;
+      controller.abort();
     };
   }, [token]);
 
