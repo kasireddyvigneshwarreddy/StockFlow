@@ -8,6 +8,7 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32 || process.env
 const express = require("express");
 const cors = require("cors");
 const requestId = require("./src/middleware/requestId");
+const { errorHandler } = require("./src/middleware/errorHandler");
 const prisma = require("./src/config/prisma");
 
 const productRoutes = require("./src/routes/productRoutes");
@@ -85,30 +86,7 @@ app.use((req, res) => {
   });
 });
 
-app.use((err, req, res, next) => {
-  console.error("API request failed", {
-    requestId: req.requestId,
-    code: err.code,
-    message: err.message,
-  });
-
-  const prismaErrors = {
-    P2002: { status: 409, message: "A record with this unique value already exists" },
-    P2003: { status: 409, message: "This record is referenced by other records and cannot be removed" },
-    P2025: { status: 404, message: "The requested record was not found" },
-  };
-  const mapped = prismaErrors[err.code];
-  const status = err.status || mapped?.status || 500;
-  const message = err.status || mapped
-    ? (err.status ? err.message : mapped.message)
-    : "Internal server error";
-
-  res.status(status).json({
-    success: false,
-    message,
-    requestId: req.requestId,
-  });
-});
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
