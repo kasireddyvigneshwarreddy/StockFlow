@@ -9,6 +9,7 @@ const express = require("express");
 const cors = require("cors");
 const requestId = require("./src/middleware/requestId");
 const { errorHandler } = require("./src/middleware/errorHandler");
+const { createShutdownHandler } = require("./src/utils/shutdown");
 const prisma = require("./src/config/prisma");
 
 const productRoutes = require("./src/routes/productRoutes");
@@ -94,7 +95,7 @@ const server = app.listen(PORT, () => {
   console.log(`StockFlow API running on port ${PORT}`);
 });
 
-process.on("SIGINT", async () => {
-  await prisma.$disconnect();
-  server.close(() => process.exit(0));
-});
+const shutdown = createShutdownHandler({ server, prisma });
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));
