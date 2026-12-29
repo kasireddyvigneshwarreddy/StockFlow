@@ -1,7 +1,8 @@
 
 const { randomUUID } = require("crypto");
 const prisma = require("../config/prisma");
-const { isPaymentStatus, isInitialPaymentStatus, PAYMENT_STATUSES } = require("../utils/paymentStatus");
+const { isPaymentStatus, isInitialPaymentStatus } = require("../utils/paymentStatus");
+const { canTransitionPaymentStatus } = require("../utils/paymentTransitions");
 const { parsePagination } = require("../utils/pagination");
 const { buildSaleWhere } = require("../utils/saleFilters");
 const { parseDatabaseInteger, parsePositiveAmount, calculateLineTotal } = require("../utils/numericValidation");
@@ -134,16 +135,42 @@ exports.updatePaymentStatus = async (req, res) => {
     return res.status(400).json({ success: false, message: "Invalid payment status" });
   }
 
-  try {
-    const sale = await prisma.sale.update({
-      where: { id: req.params.id },
-      data: { paymentStatus },
-    });
-    return res.json({ success: true, data: sale });
-  } catch (error) {
-    if (error.code === "P2025") {
-      return res.status(404).json({ success: false, message: "Sale not found" });
-    }
-    throw error;
+  const currentSale = await prisma.sale.findUnique({
+    where: { id: req.params.id },
+  });
+
+  if (!currentSale) {
+    return res.status(404).json({ success: false, message: "Sale not found" });
   }
+
+  if (currentSale.paymentStatus === paymentStatus) {
+    return res.json({ success: true, data: currentSale });
+  }
+
+  if (!canTransitionPaymentStatus(currentSale.paymentStatus, paymentStatus)) {
+    return res.status(409).json({
+      success: false,
+      message: `Cannot change payment from ${currentSale.paymentStatus} to ${paymentStatus}`,
+    });
+  }
+
+  const update = await prisma.sale.updateMany({
+    where: {
+      id: currentSale.id,
+      paymentStatus: currentSale.paymentStatus,
+    },
+    data: { paymentStatus },
+  });
+
+  if (update.count !== 1) {
+    return res.status(409).json({
+      success: false,
+      message: "Payment status changed during this request. Refresh and try again.",
+    });
+  }
+
+  const sale = await prisma.sale.findUnique({
+    where: { id: currentSale.id },
+  });
+  return res.json({ success: true, data: sale });
 };
