@@ -3,6 +3,7 @@ const prisma = require("../config/prisma");
 const { canTransitionPurchaseStatus, isPurchaseStatus } = require("../utils/purchaseTransitions");
 const { parsePagination } = require("../utils/pagination");
 const { buildPurchaseWhere } = require("../utils/purchaseFilters");
+const { receivePurchaseStock } = require("../utils/purchaseReceipt");
 
 exports.getPurchases = async (req, res) => {
   const { page, limit, skip } = parsePagination(req.query);
@@ -75,21 +76,7 @@ exports.createPurchase = async (req, res) => {
     });
 
     if (status === "Received") {
-      const updated = await tx.product.update({
-        where: { id: productId },
-        data: { stock: { increment: Number(quantity) } },
-      });
-
-      await tx.stockMovement.create({
-        data: {
-          productId,
-          type: "IN",
-          quantity: Number(quantity),
-          previousStock: product.stock,
-          newStock: updated.stock,
-          reason: `Purchase ${purchase.purchaseCode}`,
-        },
-      });
+      await receivePurchaseStock(tx, purchase);
     }
 
     return purchase;
@@ -122,32 +109,25 @@ exports.updatePurchaseStatus = async (req, res) => {
       );
     }
 
-    if (status === "Received") {
-      const product = await tx.product.findUnique({
-        where: { id: purchase.productId },
-      });
-
-      const updated = await tx.product.update({
-        where: { id: purchase.productId },
-        data: { stock: { increment: purchase.quantity } },
-      });
-
-      await tx.stockMovement.create({
-        data: {
-          productId: product.id,
-          type: "IN",
-          quantity: purchase.quantity,
-          previousStock: product.stock,
-          newStock: updated.stock,
-          reason: `Purchase ${purchase.purchaseCode}`,
-        },
-      });
-    }
-
-    return tx.purchase.update({
-      where: { id: purchase.id },
+    // Compare the previously read status before applying side effects. This
+    // prevents two concurrent requests from receiving the same purchase twice.
+    const transition = await tx.purchase.updateMany({
+      where: { id: purchase.id, status: purchase.status },
       data: { status },
     });
+
+    if (transition.count !== 1) {
+      throw Object.assign(
+        new Error("Purchase status changed during this request. Refresh and try again."),
+        { status: 409 }
+      );
+    }
+
+    if (status === "Received") {
+      await receivePurchaseStock(tx, purchase);
+    }
+
+    return tx.purchase.findUnique({ where: { id: purchase.id } });
   });
 
   res.json({ success: true, data: result });
