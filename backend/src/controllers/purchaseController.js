@@ -4,6 +4,7 @@ const { canTransitionPurchaseStatus, isPurchaseStatus } = require("../utils/purc
 const { parsePagination } = require("../utils/pagination");
 const { buildPurchaseWhere } = require("../utils/purchaseFilters");
 const { receivePurchaseStock } = require("../utils/purchaseReceipt");
+const { parseDatabaseInteger, parsePositiveAmount, calculateLineTotal } = require("../utils/numericValidation");
 
 exports.getPurchases = async (req, res) => {
   const { page, limit, skip } = parsePagination(req.query);
@@ -44,9 +45,15 @@ exports.getPurchases = async (req, res) => {
 exports.createPurchase = async (req, res) => {
   const { supplierId, productId, quantity, unitPrice, status = "Pending" } = req.body;
 
-  if (!supplierId || !productId ||
-      !Number.isInteger(Number(quantity)) || Number(quantity) <= 0 ||
-      !Number.isFinite(Number(unitPrice)) || Number(unitPrice) <= 0 ||
+  const quantityValue = parseDatabaseInteger(quantity, { min: 1 });
+  const unitPriceValue = parsePositiveAmount(unitPrice);
+  const totalAmount = quantityValue !== null && unitPriceValue !== null
+    ? calculateLineTotal(quantityValue, unitPriceValue)
+    : null;
+
+  if (typeof supplierId !== "string" || !supplierId.trim() ||
+      typeof productId !== "string" || !productId.trim() ||
+      quantityValue === null || unitPriceValue === null || totalAmount === null ||
       !isPurchaseStatus(status)) {
     return res.status(400).json({ success: false, message: "Invalid purchase details" });
   }
@@ -68,9 +75,9 @@ exports.createPurchase = async (req, res) => {
         purchaseCode: `PUR-${randomUUID().slice(0, 8).toUpperCase()}`,
         supplierId,
         productId,
-        quantity: Number(quantity),
-        unitPrice: Number(unitPrice),
-        totalAmount: Number(quantity) * Number(unitPrice),
+        quantity: quantityValue,
+        unitPrice: unitPriceValue,
+        totalAmount,
         status,
       },
     });
