@@ -4,6 +4,7 @@ const prisma = require("../config/prisma");
 const { isPaymentStatus, isInitialPaymentStatus, PAYMENT_STATUSES } = require("../utils/paymentStatus");
 const { parsePagination } = require("../utils/pagination");
 const { buildSaleWhere } = require("../utils/saleFilters");
+const { parseDatabaseInteger, parsePositiveAmount, calculateLineTotal } = require("../utils/numericValidation");
 
 exports.getSales = async (req, res) => {
   const { page, limit, skip } = parsePagination(req.query);
@@ -54,11 +55,16 @@ exports.createSale = async (req, res) => {
     paymentStatus = "Paid",
   } = req.body;
 
-  if (typeof customerName !== "string" || !customerName.trim() ||
-      !/^\d{10}$/.test(customerPhone || "") ||
+  const quantityValue = parseDatabaseInteger(quantity, { min: 1 });
+  const unitPriceValue = parsePositiveAmount(unitPrice);
+  const totalAmount = quantityValue !== null && unitPriceValue !== null
+    ? calculateLineTotal(quantityValue, unitPriceValue)
+    : null;
+
+  if (typeof customerName !== "string" || !customerName.trim() || customerName.trim().length > 100 ||
+      typeof customerPhone !== "string" || !/^\d{10}$/.test(customerPhone) ||
       typeof productId !== "string" || !productId.trim() ||
-      !Number.isSafeInteger(quantity) || quantity <= 0 ||
-      !Number.isFinite(Number(unitPrice)) || Number(unitPrice) <= 0 ||
+      quantityValue === null || unitPriceValue === null || totalAmount === null ||
       !isInitialPaymentStatus(paymentStatus)) {
     return res.status(400).json({ success: false, message: "Invalid sales details" });
   }
@@ -70,16 +76,16 @@ exports.createSale = async (req, res) => {
       throw Object.assign(new Error("Product not found"), { status: 404 });
     }
 
-    if (product.stock < Number(quantity)) {
+    if (product.stock < quantityValue) {
       throw Object.assign(new Error("Insufficient stock"), { status: 400 });
     }
 
     const stockUpdate = await tx.product.updateMany({
       where: {
         id: productId,
-        stock: { equals: product.stock, gte: Number(quantity) },
+        stock: { equals: product.stock, gte: quantityValue },
       },
-      data: { stock: { decrement: Number(quantity) } },
+      data: { stock: { decrement: quantityValue } },
     });
 
     if (stockUpdate.count !== 1) {
@@ -97,9 +103,9 @@ exports.createSale = async (req, res) => {
         customerName: customerName.trim(),
         customerPhone,
         productId,
-        quantity,
-        unitPrice: Number(unitPrice),
-        totalAmount: quantity * Number(unitPrice),
+        quantity: quantityValue,
+        unitPrice: unitPriceValue,
+        totalAmount,
         paymentStatus,
       },
     });
@@ -108,7 +114,7 @@ exports.createSale = async (req, res) => {
       data: {
         productId,
         type: "OUT",
-        quantity,
+        quantity: quantityValue,
         previousStock: product.stock,
         newStock: updated.stock,
         reason: `Sale ${sale.saleCode}`,
