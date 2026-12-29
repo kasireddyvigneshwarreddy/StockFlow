@@ -4,6 +4,7 @@ import Sidebar from "./components/Sidebar";
 import Header from "./components/Header";
 import Dashboard from "./pages/Dashboard";
 import AuthPage from "./components/AuthPage";
+import { expireSessionIfActive } from "./utils/session";
 import "./App.css";
 
 const API_URL =
@@ -38,11 +39,10 @@ function App() {
 
         if (active) setUser(result.data);
       } catch {
-        localStorage.removeItem("stockflow-token");
-        if (active) {
+        expireSessionIfActive(active, localStorage, () => {
           setToken(null);
           setUser(null);
-        }
+        });
       } finally {
         if (active) setCheckingSession(false);
       }
