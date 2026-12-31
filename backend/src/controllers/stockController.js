@@ -1,17 +1,24 @@
 const prisma = require("../config/prisma");
+const { buildStockMovementWhere } = require("../utils/stockMovementFilters");
 const { parsePagination } = require("../utils/pagination");
 
 exports.getStockHistory = async (req, res) => {
   const { page, limit, skip } = parsePagination(req.query);
+  const { where, error } = buildStockMovementWhere(req.query);
+
+  if (error) {
+    return res.status(400).json({ success: false, message: error });
+  }
 
   const [history, total] = await prisma.$transaction([
     prisma.stockMovement.findMany({
+      where,
       include: { product: true },
       orderBy: { createdAt: "desc" },
       skip,
       take: limit,
     }),
-    prisma.stockMovement.count(),
+    prisma.stockMovement.count({ where }),
   ]);
 
   res.json({
