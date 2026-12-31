@@ -2,7 +2,7 @@
 import { ArrowDownCircle, ArrowUpCircle, History } from "lucide-react";
 import { downloadCsv } from "../utils/csv";
 
-function StockHistory({ history, pagination, loading, onPageChange }) {
+function StockHistory({ history, pagination, loading, onPageChange, filters, onFiltersChange }) {
   return (
     <div className="panel stock-history-panel">
       <div className="panel-header">
@@ -14,6 +14,33 @@ function StockHistory({ history, pagination, loading, onPageChange }) {
           <button type="button" className="reset-product-filters" onClick={() => downloadCsv("stockflow-stock-history.csv", ["productName", "type", "quantity", "previousStock", "newStock", "reason", "date"], history)} disabled={history.length === 0}>Export CSV</button>
           <History size={20} />
         </div>
+      </div>
+
+      <div className="product-filters advanced-product-filters" aria-label="Stock history filters">
+        <label>
+          Movement
+          <select value={filters.type} onChange={(event) => onFiltersChange({ ...filters, type: event.target.value })}>
+            <option value="">All movements</option>
+            <option value="IN">Stock In</option>
+            <option value="OUT">Stock Out</option>
+          </select>
+        </label>
+        <label>
+          From
+          <input type="date" aria-label="Stock history from date" value={filters.from} onChange={(event) => onFiltersChange({ ...filters, from: event.target.value })} />
+        </label>
+        <label>
+          To
+          <input type="date" aria-label="Stock history to date" value={filters.to} onChange={(event) => onFiltersChange({ ...filters, to: event.target.value })} />
+        </label>
+        <button
+          type="button"
+          className="reset-product-filters"
+          onClick={() => onFiltersChange({ type: "", from: "", to: "" })}
+          disabled={!filters.type && !filters.from && !filters.to}
+        >
+          Clear filters
+        </button>
       </div>
 
       <div className="product-pagination">

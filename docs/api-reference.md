@@ -121,3 +121,15 @@ For exact request-body fields and business rules, consult the matching route and
 ### JSON request payloads
 
 All `POST`, `PUT` and `PATCH` endpoints require a JSON object as the request body. JSON arrays, strings, numbers and `null` are rejected with HTTP 400. Malformed JSON also returns a sanitized HTTP 400 response. Request bodies larger than 1 MB return HTTP 413. These responses do not include raw parser messages or submitted payload content.
+
+
+### Stock history filters
+
+The `GET /stock/history` endpoint accepts optional query parameters:
+
+- `type`: filter by `IN` or `OUT` movement.
+- `productId`: filter movements for one product.
+- `from`, `to`: inclusive calendar-date range in `YYYY-MM-DD` format (UTC).
+- `page`, `limit`: pagination controls; totals reflect the filtered result set.
+
+Invalid movement types, malformed dates, and reversed date ranges return HTTP 400. CSV export in the interface exports the currently displayed filtered page.
