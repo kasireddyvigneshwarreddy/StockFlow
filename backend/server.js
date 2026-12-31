@@ -9,6 +9,7 @@ const express = require("express");
 const cors = require("cors");
 const requestId = require("./src/middleware/requestId");
 const { errorHandler } = require("./src/middleware/errorHandler");
+const validateJsonObjectBody = require("./src/middleware/validateJsonObjectBody");
 const { createShutdownHandler } = require("./src/utils/shutdown");
 const prisma = require("./src/config/prisma");
 
@@ -29,7 +30,8 @@ const allowedOrigins = process.env.FRONTEND_URL
 
 app.use(cors({ origin: allowedOrigins }));
 
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: "1mb" }));
+app.use(validateJsonObjectBody);
 app.use("/api/auth", authRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 

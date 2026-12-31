@@ -28,6 +28,17 @@ test("preserves safe client errors but hides internal exception messages", () =>
   });
 });
 
+test("sanitizes malformed and oversized JSON parser errors", () => {
+  assert.deepEqual(resolveErrorResponse({ type: "entity.parse.failed", message: "private payload snippet" }), {
+    status: 400,
+    message: "Request body contains invalid JSON",
+  });
+  assert.deepEqual(resolveErrorResponse({ type: "entity.too.large", message: "private payload snippet" }), {
+    status: 413,
+    message: "Request body exceeds the 1 MB limit",
+  });
+});
+
 test("rejects invalid HTTP status values", () => {
   for (const status of [200, 399, 600, NaN, "not-a-status"]) {
     assert.deepEqual(resolveErrorResponse({ status, message: "unsafe" }), {

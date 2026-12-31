@@ -116,3 +116,8 @@ The API defaults an invalid or missing page to page 1, defaults an invalid or mi
 Successful responses use `success: true` and `data`. Validation errors return HTTP 400, unauthenticated requests return 401, missing records return 404, and duplicate or conflicting operations return 409. Some list endpoints also return `pagination` and `summary` metadata.
 
 For exact request-body fields and business rules, consult the matching route and controller under `backend/src/routes` and `backend/src/controllers`.
+
+
+### JSON request payloads
+
+All `POST`, `PUT` and `PATCH` endpoints require a JSON object as the request body. JSON arrays, strings, numbers and `null` are rejected with HTTP 400. Malformed JSON also returns a sanitized HTTP 400 response. Request bodies larger than 1 MB return HTTP 413. These responses do not include raw parser messages or submitted payload content.
