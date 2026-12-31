@@ -30,6 +30,7 @@ function ProductList() {
   const [availableCategories, setAvailableCategories] = useState([]);
   const [stockHistory, setStockHistory] = useState([]);
   const [stockHistoryPage, setStockHistoryPage] = useState(1);
+  const [stockHistoryFilters, setStockHistoryFilters] = useState({ type: "", from: "", to: "" });
   const [stockHistoryPagination, setStockHistoryPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [stockHistoryLoading, setStockHistoryLoading] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -70,10 +71,10 @@ function ProductList() {
     setPagination(response.pagination || { page: currentPage, limit: 25, total: getItems(response).length, totalPages: 1 });
   }
 
-  async function loadStockHistory(page = stockHistoryPage) {
+  async function loadStockHistory(page = stockHistoryPage, filters = stockHistoryFilters) {
     setStockHistoryLoading(true);
     try {
-      const response = await api.getStockHistory({ page, limit: 10 });
+      const response = await api.getStockHistory({ page, limit: 10, ...filters });
       const records = getItems(response);
       setStockHistory(
         records.map((item) => ({
@@ -112,7 +113,7 @@ function ProductList() {
 
   useEffect(() => {
     loadStockHistory(stockHistoryPage);
-  }, [stockHistoryPage]);
+  }, [stockHistoryPage, stockHistoryFilters]);
 
   const categories = ["All", ...availableCategories];
 
@@ -486,6 +487,8 @@ function ProductList() {
         pagination={stockHistoryPagination}
         loading={stockHistoryLoading}
         onPageChange={setStockHistoryPage}
+        filters={stockHistoryFilters}
+        onFiltersChange={(nextFilters) => { setStockHistoryPage(1); setStockHistoryFilters(nextFilters); }}
       />
     </section>
   );
