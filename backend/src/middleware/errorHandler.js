@@ -5,6 +5,14 @@ const PRISMA_ERRORS = Object.freeze({
 });
 
 function resolveErrorResponse(error) {
+  if (error && error.type === "entity.parse.failed") {
+    return { status: 400, message: "Request body contains invalid JSON" };
+  }
+
+  if (error && error.type === "entity.too.large") {
+    return { status: 413, message: "Request body exceeds the 1 MB limit" };
+  }
+
   const mapped = error && PRISMA_ERRORS[error.code];
   if (mapped) return mapped;
 
